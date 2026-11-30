@@ -249,5 +249,5 @@ input[type=date],input[type=number]{font:inherit;color:var(--ink);background:var
   .pr-full tr{break-inside:avoid}
   .pr-pos{font-weight:800;width:34px}
   .pr-t{font-family:var(--f-mono);font-weight:800;text-align:right}
-  .pr-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:10px;border-top:2px solid #000;font-size:13px;break-inside:avoid;word-break:break-all}
+  .pr-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:8px;border-top:2px solid #000;font-size:12px;break-inside:avoid}
 }

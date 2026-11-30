@@ -124,11 +124,12 @@
             <input type="radio" name="sexo" id="sF" value="F"><label for="sF">Feminino</label>
           </div></div>
         <div class="field"><label for="cNasc">Data de nascimento</label><input type="text" id="cNasc" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa"><span class="hint" id="cNascInfo"></span></div>
-        <div class="field"><label for="cCep">CEP <span class="muted">(preenche a cidade sozinho)</span></label><input type="text" id="cCep" inputmode="numeric" maxlength="9" placeholder="00000-000"><span class="hint" id="cCepInfo"></span></div>
-        <div class="field-row">
-          <div class="field" style="flex:1"><label for="cCidade">Cidade</label><input type="text" id="cCidade" autocomplete="off" placeholder="Ex.: Araçariguama"></div>
-          <div class="field" style="width:84px"><label for="cUf">UF</label><input type="text" id="cUf" maxlength="2" autocomplete="off" placeholder="SP"></div>
-        </div>
+        <div class="field" id="moraBox"><span class="lb" id="lbMora">Mora na cidade da prova?</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbMora">
+            <input type="radio" name="mora" id="mS" value="s"><label for="mS">Sim<small>Da cidade</small></label>
+            <input type="radio" name="mora" id="mN" value="n"><label for="mN">Não<small>De fora</small></label>
+          </div></div>
+        <div class="field" id="cidBox" hidden><label for="cCidade" id="lbCid">De qual cidade?</label><input type="text" id="cCidade" list="cidades" autocomplete="off" placeholder="Ex.: São Roque"><datalist id="cidades"></datalist></div>
         <div class="field"><label for="cTel">Telefone / WhatsApp <span class="muted">(opcional)</span></label><input type="tel" id="cTel" placeholder="(11) 90000-0000"></div>
         <div class="field"><label for="cNum">Número de peito</label><input type="text" id="cNum" inputmode="numeric" placeholder="Automático"></div>
         <div class="err" id="cErr"></div>
@@ -164,12 +165,12 @@
         <div class="tbl-wrap"><table id="tblResumo"></table></div>
       </div>
       <div class="card">
-        <h2>Mural e consulta</h2>
-        <p class="hint" style="margin:-6px 0 12px">Imprima para colar no mural. A folha sai com o link e o QR Code da consulta.</p>
+        <h2>Folha para o mural</h2>
+        <p class="hint" style="margin:-6px 0 12px">Imprima e cole no mural. Na classificação completa cada corredor acha o próprio nome com a posição geral, no sexo e na categoria.</p>
         <div class="actions" style="margin-bottom:14px"><button type="button" class="btn y" id="btnPrintPod">Imprimir pódios</button><button type="button" class="btn" id="btnPrintAll">Imprimir classificação completa</button></div>
-        <span class="lb" style="font-size:13px;font-weight:700">Consulta para os corredores</span>
+        <div id="consultaBox"><span class="lb" style="font-size:13px;font-weight:700">Consulta pelo celular (opcional)</span>
         <p class="hint" style="margin:4px 0 8px">Cada corredor busca o próprio nome ou número e vê o tempo e as posições nas categorias dele.</p>
-        <div class="linkbox"><span id="linkConsulta"></span><button type="button" class="btn sm" id="btnLink">Copiar link</button></div>
+        <div class="linkbox"><span id="linkConsulta"></span><button type="button" class="btn sm" id="btnLink">Copiar link</button></div></div>
       </div>
     </div>
   </section>
@@ -184,13 +185,13 @@
           <div class="field" style="flex:1"><label for="cfgCidade">Cidade da prova</label><input type="text" id="cfgCidade" maxlength="60" placeholder="Ex.: Araçariguama"></div>
           <div class="field" style="width:84px"><label for="cfgUf">UF</label><input type="text" id="cfgUf" maxlength="2" placeholder="SP"></div>
         </div>
-        <p class="hint" style="margin:-6px 0 14px">Quem mora nessa cidade entra em "Da cidade"; os outros em "De fora".</p>
+        <p class="hint" style="margin:-6px 0 14px">No cadastro aparece "Mora em [cidade]?": Sim entra em "Da cidade", Não entra em "De fora".</p>
         <div class="field"><label for="cfgIdade">Idade mínima</label><input type="number" id="cfgIdade" min="1" max="99" inputmode="numeric"></div>
         <p class="hint" style="margin:-6px 0 0">Categorias por idade: 16 a 29, 30 a 39, 40 a 49, 50 a 59 e 60+, separadas em masculino e feminino.</p>
       </div>
       <div class="card">
-        <h2>Consulta pública</h2>
-        <label class="check"><input type="checkbox" id="cfgPublico"> Deixar os corredores consultarem o resultado pelo link</label>
+        <h2>Consulta pelo celular</h2>
+        <label class="check"><input type="checkbox" id="cfgPublico"> Também deixar os corredores consultarem o resultado por um link (opcional; o padrão é só a folha impressa)</label>
         <p class="hint" style="margin:10px 0 8px">Na consulta aparecem só nome, número, categoria e tempo. Telefone, nascimento e CEP não aparecem.</p>
         <div class="linkbox"><span id="cfgLink"></span><button type="button" class="btn sm" id="cfgLinkCopy">Copiar link</button></div>
       </div>
@@ -244,7 +245,6 @@
 </div>
 <div id="printArea"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <script src="js/app.js"></script>
 <script type="module" src="js/nuvem.js"></script>
 </body>

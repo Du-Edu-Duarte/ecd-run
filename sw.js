@@ -1,6 +1,6 @@
 // Service worker: deixa o app funcionando mesmo sem internet no dia da prova.
 // Ao mudar qualquer arquivo do app, aumente a versão abaixo para os celulares baixarem a nova.
-const VERSAO = 'ecd-run-v1';
+const VERSAO = 'ecd-run-v2';
 const ARQUIVOS = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/nuvem.js', 'js/firebase-config.js', 'js/consulta.js', 'consulta.html', 'manifest.webmanifest',
   'assets/logo.jpg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/apple-touch-icon.png'

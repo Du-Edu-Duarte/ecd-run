@@ -7,7 +7,7 @@ let S={participantes:[],prova:null,config:null};
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LOGO_PADRAO=document.querySelector('.logo').src;
 const CFG_PADRAO={titulo:'ECD Run',destaque:'Run',sub:'Cronometragem e classificação da corrida',logo:null,cor:'#E2B454',
-  data:hojeISO(),cidade:'',uf:'',idadeMin:16,publico:true};
+  data:hojeISO(),cidade:'',uf:'',idadeMin:16,publico:false};
 S.config={...CFG_PADRAO};
 const CORES=[['#E2B454','Dourado'],['#FFD21A','Amarelo'],['#FF8A1F','Laranja'],['#C6F432','Verde-limão'],['#FF4D4D','Vermelho'],['#3DA5FF','Azul'],['#FF5FB4','Rosa'],['#F2F2F2','Branco']];
 let tab='prova',filtro='todos',editId=null,confirmAction=null;
@@ -24,7 +24,8 @@ const idade=p=>idadeEm(p.nasc,S.config.data);
 const faixaDe=p=>{const i=idade(p);if(i==null)return null;return FAIXAS.find(f=>i>=f[0]&&(f[1]==null||i<=f[1]))||null;};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const temCidade=()=>!!norm(S.config.cidade);
-const local=p=>temCidade()&&norm(p.cidade)===norm(S.config.cidade)&&(!S.config.uf||!p.uf||norm(p.uf)===norm(S.config.uf));
+const local=p=>temCidade()&&p.mora==='s';
+const cidadeTxt=p=>p.mora==='s'?S.config.cidade:(p.cidade||'De fora');
 const sexoTxt=p=>p.sexo==='M'?'Masc.':p.sexo==='F'?'Fem.':'—';
 const catCurta=p=>{const f=faixaDe(p);return (f?faixaNome(f):'s/ idade')+' '+(p.sexo||'');};
 
@@ -160,29 +161,26 @@ function lerNasc(txt){
   return `${a}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 }
 function mascaraData(el){let v=el.value.replace(/\D/g,'').slice(0,8);if(v.length>4)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);else if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);el.value=v;}
-function mascaraCep(el){let v=el.value.replace(/\D/g,'').slice(0,8);if(v.length>5)v=v.slice(0,5)+'-'+v.slice(5);el.value=v;}
 function infoNasc(){
   const iso=lerNasc($('#cNasc').value),el=$('#cNascInfo');
   if(!iso){el.textContent=$('#cNasc').value.length>=10?'Data inválida. Use dd/mm/aaaa.':'';return;}
   const i=idadeEm(iso,S.config.data),f=FAIXAS.find(x=>i>=x[0]&&(x[1]==null||i<=x[1]));
   el.textContent=i<S.config.idadeMin?`${i} anos na data da prova: abaixo da idade mínima (${S.config.idadeMin}).`:`${i} anos na data da prova · categoria ${f?faixaNome(f):'—'}`;
 }
-let cepSeq=0;
-async function buscarCep(){
-  const cep=$('#cCep').value.replace(/\D/g,'');if(cep.length!==8){$('#cCepInfo').textContent='';return;}
-  const seq=++cepSeq;$('#cCepInfo').textContent='Buscando cidade…';
-  try{
-    const r=await fetch(`https://viacep.com.br/ws/${cep}/json/`).then(r=>r.json());
-    if(seq!==cepSeq)return;
-    if(r.erro){$('#cCepInfo').textContent='CEP não encontrado. Digite a cidade.';return;}
-    $('#cCidade').value=r.localidade||'';$('#cUf').value=r.uf||'';$('#cCepInfo').textContent=`${r.localidade} · ${r.uf}`;
-  }catch(e){if(seq===cepSeq)$('#cCepInfo').textContent='Sem internet para buscar o CEP. Digite a cidade.';}
+/* "Mora na cidade da prova?": um toque separa quem é da cidade e quem é de fora */
+function pintarMora(){
+  const tem=temCidade(),mora=document.querySelector('input[name=mora]:checked')?.value;
+  $('#moraBox').hidden=!tem;
+  if(tem)$('#lbMora').textContent=`Mora em ${S.config.cidade.trim()}?`;
+  $('#cidBox').hidden=tem&&mora!=='n';
+  $('#lbCid').innerHTML=tem?'De qual cidade? <span class="muted">(opcional)</span>':'Cidade <span class="muted">(opcional)</span>';
 }
 function salvarCad(e){
   e.preventDefault();
   const nome=$('#cNome').value.trim().replace(/\s+/g,' '),tel=$('#cTel').value.trim();
   const sx=document.querySelector('input[name=sexo]:checked'),sexo=sx?sx.value:'';
-  const nasc=lerNasc($('#cNasc').value),cep=$('#cCep').value.replace(/\D/g,''),cidade=$('#cCidade').value.trim().replace(/\s+/g,' '),uf=$('#cUf').value.trim().toUpperCase().slice(0,2);
+  const nasc=lerNasc($('#cNasc').value),mr=document.querySelector('input[name=mora]:checked'),mora=temCidade()&&mr?mr.value:'';
+  const cidade=mora==='s'?S.config.cidade.trim():$('#cCidade').value.trim().replace(/\s+/g,' ');
   let num=$('#cNum').value.trim();
   const erro=m=>{$('#cErr').textContent=m;};
   if(nome.length<3)return erro('Digite o nome do corredor.');
@@ -191,25 +189,24 @@ function salvarCad(e){
   const i=idadeEm(nasc,S.config.data);
   if(i<S.config.idadeMin)return erro(`Idade mínima: ${S.config.idadeMin} anos na data da prova (${fmtData(S.config.data)}).`);
   if(i>110)return erro('Confira o ano de nascimento.');
-  if(cep&&cep.length!==8)return erro('O CEP precisa ter 8 números.');
-  if(!cidade)return erro('Digite o CEP ou a cidade (separa quem é da cidade e quem é de fora).');
+  if(temCidade()&&!mora)return erro(`Marque se mora em ${S.config.cidade.trim()} (separa quem é da cidade e quem é de fora).`);
   num=num?parseInt(num,10):(editId?getP(editId).num:proxNum());
   if(!(num>0))return erro('O número de peito precisa ser um número.');
   if(S.participantes.some(p=>p.num===num&&p.id!==editId))return erro(`O número ${num} já está com outro corredor.`);
   if(S.participantes.some(p=>p.nome.toLowerCase()===nome.toLowerCase()&&p.id!==editId))return erro('Já existe um corredor com esse nome.');
-  const dados={nome,sexo,nasc,cep,cidade,uf,tel,num};
+  const dados={nome,sexo,nasc,mora,cidade,tel,num};
   if(editId){Object.assign(getP(editId),dados);toast('Cadastro atualizado');}
   else{S.participantes.push({id:novoId(),...dados});toast(`${nome} cadastrado com o nº ${num}`);}
   save();limparForm();renderCad();renderProva();
   $('#cNome').focus();
 }
-function limparForm(){editId=null;$('#formCad').reset();['#cErr','#cNascInfo','#cCepInfo'].forEach(s=>$(s).textContent='');$('#formTitle').textContent='Novo corredor';$('#btnSalvar').textContent='Cadastrar corredor';$('#btnCancelEdit').hidden=true;$('#cNum').placeholder='Automático: '+proxNum();}
+function limparForm(){editId=null;$('#formCad').reset();pintarMora();['#cErr','#cNascInfo'].forEach(s=>$(s).textContent='');$('#formTitle').textContent='Novo corredor';$('#btnSalvar').textContent='Cadastrar corredor';$('#btnCancelEdit').hidden=true;$('#cNum').placeholder='Automático: '+proxNum();}
 function editar(id){
   const p=getP(id);editId=id;
   $('#cNome').value=p.nome;$('#cTel').value=p.tel||'';$('#cNum').value=p.num;
   $('#sM').checked=p.sexo==='M';$('#sF').checked=p.sexo==='F';$('#cNasc').value=fmtData(p.nasc);
-  $('#cCep').value=p.cep?p.cep.slice(0,5)+'-'+p.cep.slice(5):'';$('#cCidade').value=p.cidade||'';$('#cUf').value=p.uf||'';
-  infoNasc();$('#cCepInfo').textContent='';
+  $('#mS').checked=p.mora==='s';$('#mN').checked=p.mora==='n';$('#cCidade').value=p.mora==='s'?'':(p.cidade||'');
+  infoNasc();pintarMora();
   $('#formTitle').textContent='Editar corredor';$('#btnSalvar').textContent='Salvar alterações';$('#btnCancelEdit').hidden=false;$('#cErr').textContent='';$('#cNome').focus();
 }
 let removendo=null;
@@ -219,12 +216,14 @@ function renderCad(){
   $('#nCad').textContent=`(${ps.length})`;
   $('#cadStats').innerHTML=`<div class="stat"><b>${ps.length}</b>Total</div><div class="stat"><b>${m}</b>Masc.</div><div class="stat"><b>${ps.length-m}</b>Fem.</div>`+
     (temCidade()?`<div class="stat"><b>${lc}</b>Da cidade</div><div class="stat"><b>${ps.length-lc}</b>De fora</div>`:'');
-  $('#cidadeAviso').hidden=temCidade();
+  $('#cidadeAviso').hidden=temCidade();pintarMora();
+  const cids=[...new Set(ps.filter(p=>p.mora!=='s'&&p.cidade).map(p=>p.cidade))].sort();
+  $('#cidades').innerHTML=cids.map(c=>`<option value="${esc(c)}"></option>`).join('');
   const vistos={},rep=[];ps.forEach(p=>{if(vistos[p.num]&&!rep.includes(p.num))rep.push(p.num);vistos[p.num]=1;});
   $('#dupBox').hidden=!rep.length;
   $('#dupBox').innerHTML=rep.length?`<span>Número de peito repetido: <b>${rep.join(', ')}</b>. Dois aparelhos cadastraram ao mesmo tempo. Edite um deles.</span>`:'';
   $('#tblCad').innerHTML=`<thead><tr><th class="num">Nº</th><th>Nome</th><th>Categoria</th><th>Idade</th><th>Cidade</th><th>Telefone</th><th></th></tr></thead><tbody>${
-    ps.length?ps.map(p=>`<tr><td class="num"><span class="bign">${p.num}</span></td><td><b>${esc(p.nome)}</b></td><td>${catTag(p)}</td><td class="muted">${idade(p)??'—'} anos</td><td class="muted">${esc(p.cidade)}${p.uf?' · '+esc(p.uf):''}</td><td class="muted">${esc(p.tel)||'—'}</td>
+    ps.length?ps.map(p=>`<tr><td class="num"><span class="bign">${p.num}</span></td><td><b>${esc(p.nome)}</b></td><td>${catTag(p)}</td><td class="muted">${idade(p)??'—'} anos</td><td class="muted">${esc(cidadeTxt(p))}</td><td class="muted">${esc(p.tel)||'—'}</td>
     <td><div class="rowact">${removendo===p.id?`<span class="muted" style="align-self:center">Remover o nº ${p.num}?</span><button type="button" class="btn sm danger" data-delok="${p.id}" data-ajustar="1" title="Os números maiores descem 1 para não ficar buraco">Sim, ajustar nº</button><button type="button" class="btn sm ghost" data-delok="${p.id}" title="Os outros continuam com o mesmo número">Sim, manter nº</button><button type="button" class="btn sm ghost" data-delno="1">Não</button>`:
     `<button type="button" class="btn sm" data-edit="${p.id}">Editar</button><button type="button" class="btn sm ghost" data-del="${p.id}" ${S.prova.res[p.id]?'disabled title="Já tem tempo registrado"':''}>Remover</button>`}</div></td></tr>`).join(''):
     '<tr><td colspan="7" style="padding:20px;text-align:center" class="muted">Nenhum corredor. Use o formulário para cadastrar.</td></tr>'}</tbody>`;
@@ -267,7 +266,7 @@ function renderRes(){
     ...corr.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td>${esc(p.nome)}</td><td>${catTag(p)}</td><td class="num muted">${estado(p)==='run'?'na pista':'aguardando'}</td><td></td></tr>`),
     ...dnf.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td class="muted">${esc(p.nome)}</td><td>${catTag(p)}</td><td class="num muted">Não concluiu</td><td></td></tr>`)];
   $('#tblRes').innerHTML=`<thead><tr><th>Pos.</th><th class="num">Nº</th><th>Nome</th><th>Categoria</th><th class="num">Tempo</th><th class="num">Dif. p/ 1º</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="6" class="muted" style="padding:18px;text-align:center">Sem corredores nessa categoria.</td></tr>'}</tbody>`;
-  $('#linkConsulta').textContent=linkConsulta();
+  $('#linkConsulta').textContent=linkConsulta();$('#consultaBox').hidden=S.config.publico===false;
 }
 const linkConsulta=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'consulta.html';
 const MED=['🥇','🥈','🥉'];
@@ -275,13 +274,13 @@ function textoResultado(){
   const {fin,dnf}=classificacao(),res=S.prova.res;
   return `🏃 ${S.config.titulo.toUpperCase()}\nClassificação ${catAtual()[1]}${terminou()?'':' (parcial)'}\n\n`+
     fin.map((p,i)=>`${MED[i]||(i+1)+'º'} ${p.nome} — ${fmt(res[p.id].ms)}`).join('\n')+
-    (dnf.length?`\n\nNão concluíram: ${dnf.map(p=>p.nome).join(', ')}`:'')+`\n\nConsulte sua posição: ${linkConsulta()}`;
+    (dnf.length?`\n\nNão concluíram: ${dnf.map(p=>p.nome).join(', ')}`:'')+(S.config.publico!==false?`\n\nConsulte sua posição: ${linkConsulta()}`:'');
 }
 function textoPodios(){
   const res=S.prova.res;
   const blocos=cats().map(c=>{const fin=classificacao(c).fin.slice(0,TOP);
     return fin.length?`*${c[1].toUpperCase()}*\n`+fin.map((p,i)=>`${MED[i]||(i+1)+'º'} ${p.nome} — ${fmt(res[p.id].ms)}`).join('\n'):'';}).filter(Boolean);
-  return `🏃 ${S.config.titulo.toUpperCase()}\nPódios por categoria${terminou()?'':' (parcial)'}\n\n`+(blocos.join('\n\n')||'Ninguém concluiu ainda.')+`\n\nConsulte sua posição: ${linkConsulta()}`;
+  return `🏃 ${S.config.titulo.toUpperCase()}\nPódios por categoria${terminou()?'':' (parcial)'}\n\n`+(blocos.join('\n\n')||'Ninguém concluiu ainda.')+(S.config.publico!==false?`\n\nConsulte sua posição: ${linkConsulta()}`:'');
 }
 
 /* ---------- impressão para o mural ---------- */
@@ -298,11 +297,8 @@ function imprimir(tipo){
     corpo=`<table class="pr-full"><thead><tr><th>Geral</th><th>Nº</th><th>Nome</th><th>Sexo</th><th>Pos. sexo</th><th>Categoria</th><th>Pos. cat.</th>${temCidade()?'<th>Cidade</th>':''}<th>Tempo</th></tr></thead><tbody>${
       fin.map((p,i)=>`<tr><td class="pr-pos">${i+1}º</td><td>${p.num}</td><td><b>${esc(p.nome)}</b></td><td>${sexoTxt(p)}</td><td>${(p.sexo==='M'?pM:pF)[p.id]}º</td><td>${esc(catCurta(p))}</td><td>${posCat(p)??'—'}º</td>${temCidade()?`<td>${local(p)?'Da cidade':'De fora'}</td>`:''}<td class="pr-t">${fmt(res[p.id].ms)}</td></tr>`).join('')}</tbody></table>`;
   }
-  const rodape=c.publico!==false?`<footer class="pr-foot"><div><b>Consulte sua posição pelo celular</b><br>${esc(linkConsulta())}</div><div id="prQr"></div></footer>`:'';
-  $('#printArea').innerHTML=cab+corpo+rodape;
-  const vai=()=>setTimeout(()=>window.print(),150);
-  if(c.publico!==false&&window.QRCode){try{new QRCode($('#prQr'),{text:linkConsulta(),width:110,height:110,correctLevel:QRCode.CorrectLevel.M});}catch(e){}}
-  vai();
+  $('#printArea').innerHTML=cab+corpo+`<footer class="pr-foot"><span>Procure seu nome na lista</span><span>${esc(c.titulo)} · ECD Run</span></footer>`;
+  setTimeout(()=>window.print(),150);
 }
 
 /* ---------- geral ---------- */
@@ -328,6 +324,7 @@ function aplicarConfig(){
   const logo=c.logo||LOGO_PADRAO;
   document.querySelectorAll('.logo').forEach(l=>{l.src=logo;l.alt='Logo da '+c.titulo;});
   $('#appTitle').innerHTML=tituloHTML();$('#appSub').textContent=c.sub;
+  if($('#moraBox'))pintarMora();
   document.title=c.titulo;
 }
 function renderCfg(){
@@ -377,7 +374,7 @@ $('#grid').addEventListener('keydown',e=>{const d=e.target.closest('[data-dnf]')
 $('#formCad').addEventListener('submit',salvarCad);
 $('#btnCancelEdit').onclick=limparForm;
 $('#cNasc').addEventListener('input',e=>{mascaraData(e.target);infoNasc();});
-$('#cCep').addEventListener('input',e=>{mascaraCep(e.target);buscarCep();});
+document.querySelectorAll('input[name=mora]').forEach(r=>r.addEventListener('change',()=>{pintarMora();if(r.value==='n'&&r.checked)$('#cCidade').focus();}));
 $('#tblCad').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit)editar(b.dataset.edit);
@@ -433,7 +430,7 @@ function redesenhar(){renderCad();if(tab==='prova')renderProva();if(tab==='resul
 window.App={
   estado:()=>S,novoId,toast,save,redesenhar,CFG_PADRAO,publico,
   aplicarParts(lista){
-    S.participantes=lista.map(d=>({id:d.id,num:d.num,nome:d.nome,sexo:d.sexo||'',nasc:d.nasc||'',cep:d.cep||'',cidade:d.cidade||'',uf:d.uf||'',tel:d.tel||''}));
+    S.participantes=lista.map(d=>({id:d.id,num:d.num,nome:d.nome,sexo:d.sexo||'',nasc:d.nasc||'',mora:d.mora||'',cidade:d.cidade||'',tel:d.tel||''}));
     const res={};lista.forEach(d=>{if(d.res)res[d.id]={...d.res};});S.prova.res=res;
     if(editId&&!getP(editId))limparForm();
     if(removendo&&!getP(removendo))removendo=null;
