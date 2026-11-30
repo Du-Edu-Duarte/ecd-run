@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Consulta de resultado · ECD Run</title>
+  <meta name="description" content="Consulte seu tempo e suas posições na corrida">
+  <meta name="theme-color" content="#0C0C0C">
+  <link rel="icon" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .cq{max-width:720px}
+    .busca input{font-size:18px;padding:16px 18px}
+    .achados{display:flex;flex-direction:column;gap:8px}
+    .achado{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:12px;width:100%}
+    .achado .num{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:26px;text-align:center;background:var(--ink);color:var(--bg);border-radius:8px;line-height:1.3}
+    .achado .nm{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .achado .t{font-family:var(--f-mono);font-weight:800;color:var(--ok)}
+    .achado:hover{border-color:var(--yellow)}
+    .ficha{border:2px solid var(--yellow);border-radius:18px;padding:18px;background:var(--surface);display:flex;flex-direction:column;gap:14px}
+    .ficha h2{font-size:clamp(28px,7vw,40px)}
+    .ficha .tempo{font-family:var(--f-mono);font-weight:800;font-size:clamp(40px,12vw,64px);color:var(--yellow);line-height:1}
+    .posis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .posis div{background:var(--surface2);border-radius:12px;padding:10px 12px}
+    .posis b{display:block;font-family:var(--f-display);font-style:italic;font-weight:900;font-size:30px;line-height:1.05}
+    .posis span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+    .posis small{color:var(--muted);font-size:13px;font-weight:600}
+    details.cat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+    details.cat summary{font-weight:700;cursor:pointer}
+    details.cat ol{margin:10px 0 0;padding-left:26px}
+    details.cat li{padding:3px 0}
+    details.cat li .t{font-family:var(--f-mono);color:var(--muted);margin-left:6px}
+  </style>
+</head>
+<body>
+<div class="app cq">
+  <header class="top">
+    <img class="logo" id="qLogo" alt="" src="assets/logo.jpg">
+    <div><h1 id="qTitulo">ECD <span>Run</span></h1><div class="sub" id="qSub">Consulta de resultado</div>
+      <span class="pill" id="qStatus">Carregando</span></div>
+  </header>
+  <div class="stripe" aria-hidden="true"></div>
+
+  <div id="qMsg" class="empty" hidden></div>
+
+  <div id="qCorpo" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="busca"><label class="eyebrow" for="qBusca">Seu nome ou número de peito</label>
+      <input type="search" id="qBusca" placeholder="Ex.: Mariana ou 27" autocomplete="off" style="margin-top:6px"></div>
+    <div class="achados" id="qAchados"></div>
+    <div id="qFicha"></div>
+    <div><h2 style="font-size:26px;margin:8px 0 10px">Pódios por categoria</h2><div class="achados" id="qPodios"></div></div>
+  </div>
+  <p class="hint" style="text-align:center;margin-top:20px">ECD Run · ECD Tecnologia</p>
+</div>
+<script type="module" src="js/consulta.js"></script>
+</body>
+</html>
