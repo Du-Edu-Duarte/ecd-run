@@ -124,12 +124,11 @@
             <input type="radio" name="sexo" id="sF" value="F"><label for="sF">Feminino</label>
           </div></div>
         <div class="field"><label for="cNasc">Data de nascimento</label><input type="text" id="cNasc" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa"><span class="hint" id="cNascInfo"></span></div>
-        <div class="field" id="moraBox"><span class="lb" id="lbMora">Mora na cidade da prova?</span>
-          <div class="seg" role="radiogroup" aria-labelledby="lbMora">
-            <input type="radio" name="mora" id="mS" value="s"><label for="mS">Sim<small>Da cidade</small></label>
-            <input type="radio" name="mora" id="mN" value="n"><label for="mN">Não<small>De fora</small></label>
-          </div></div>
-        <div class="field" id="cidBox" hidden><label for="cCidade" id="lbCid">De qual cidade?</label><input type="text" id="cCidade" list="cidades" autocomplete="off" placeholder="Ex.: São Roque"><datalist id="cidades"></datalist></div>
+        <div class="field"><label for="cCidade" id="lbCid">Cidade onde mora</label>
+          <div class="chips" id="cidChips"></div>
+          <input type="text" id="cCidade" list="cidades" autocomplete="off" placeholder="Toque numa cidade acima ou digite"><datalist id="cidades"></datalist>
+          <span class="hint" id="cCidInfo"></span></div>
+        <div class="field"><label for="cEquipe">Equipe / assessoria <span class="muted">(opcional)</span></label><input type="text" id="cEquipe" list="equipes" autocomplete="off" placeholder="Por quem corre. Ex.: Funcional do Thalison"><datalist id="equipes"></datalist></div>
         <div class="field"><label for="cTel">Telefone / WhatsApp <span class="muted">(opcional)</span></label><input type="tel" id="cTel" placeholder="(11) 90000-0000"></div>
         <div class="field"><label for="cNum">Número de peito</label><input type="text" id="cNum" inputmode="numeric" placeholder="Automático"></div>
         <div class="err" id="cErr"></div>
@@ -150,6 +149,8 @@
       <div><div class="eyebrow" id="resStatus"></div><h2>Classificação</h2></div>
     </div>
     <div class="filters" id="filters" role="group" aria-label="Escolher categoria"></div>
+    <label class="check naoac"><input type="checkbox" id="naoAc"> <span><b>Premiação sem repetir.</b> Quem já está no pódio Masculino ou Feminino (ou em outra categoria) não recebe de novo: o pódio da categoria puxa o próximo colocado (6º, 7º...).</span></label>
+    <div class="demo" id="podNota" hidden></div>
     <div class="podium" id="podium"></div>
     <div class="podium45" id="podium45"></div>
     <div class="tbl-wrap"><table id="tblRes"></table></div>
@@ -163,6 +164,8 @@
         <h2>Corredores por categoria</h2>
         <p class="hint" id="resumoHint" style="margin:-6px 0 10px"></p>
         <div class="tbl-wrap"><table id="tblResumo"></table></div>
+        <div class="tbl-wrap" style="margin-top:12px"><table id="tblCidades"></table></div>
+        <div class="tbl-wrap" style="margin-top:12px"><table id="tblEquipes"></table></div>
       </div>
       <div class="card">
         <h2>Folha para o mural</h2>
@@ -185,7 +188,7 @@
           <div class="field" style="flex:1"><label for="cfgCidade">Cidade da prova</label><input type="text" id="cfgCidade" maxlength="60" placeholder="Ex.: Araçariguama"></div>
           <div class="field" style="width:84px"><label for="cfgUf">UF</label><input type="text" id="cfgUf" maxlength="2" placeholder="SP"></div>
         </div>
-        <p class="hint" style="margin:-6px 0 14px">No cadastro aparece "Mora em [cidade]?": Sim entra em "Da cidade", Não entra em "De fora".</p>
+        <p class="hint" style="margin:-6px 0 14px">No cadastro, quem mora nesta cidade entra em "Da cidade"; quem mora em outra (São Roque, Pirapora...) entra em "De fora". A cidade aparece nas listas e na folha do mural.</p>
         <div class="field"><label for="cfgIdade">Idade mínima</label><input type="number" id="cfgIdade" min="1" max="99" inputmode="numeric"></div>
         <p class="hint" style="margin:-6px 0 0">Categorias por idade: 16 a 29, 30 a 39, 40 a 49, 50 a 59 e 60+, separadas em masculino e feminino.</p>
       </div>

@@ -42,7 +42,7 @@ function buscar(){
 function ficha(c){
   if(!c){$('#qFicha').innerHTML='';return;}
   const cat=`${c.fx} ${sx(c.sx)}`;
-  const cid=c.loc==null?null:c.loc?'Da cidade':'De fora';
+  const cid=[c.cid||(c.loc==null?null:c.loc?'Da cidade':'De fora'),c.eq].filter(Boolean).join(' · ');
   let corpo;
   if(c.ms==null){corpo=`<p class="muted" style="margin:0">${c.dnf?'Não concluiu a prova.':D.status==='aberta'?'A prova ainda não começou.':'Ainda não cruzou a chegada.'}</p>`;}
   else{

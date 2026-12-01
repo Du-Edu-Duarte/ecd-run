@@ -251,3 +251,21 @@ input[type=date],input[type=number]{font:inherit;color:var(--ink);background:var
   .pr-t{font-family:var(--f-mono);font-weight:800;text-align:right}
   .pr-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:8px;border-top:2px solid #000;font-size:12px;break-inside:avoid}
 }
+
+/* cidade, equipe e premiação sem repetir */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer}
+.chip.casa{border-color:var(--yellow);color:var(--yellow)}
+.chip[aria-pressed=true]{background:var(--yellow);color:var(--yellow-ink);border-color:var(--yellow)}
+.tag.eq{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.tag.pr{background:var(--yellow);color:var(--yellow-ink)}
+.tag.ja{background:transparent;color:var(--muted);border:1px solid var(--line);text-transform:none;letter-spacing:0;font-weight:600}
+tr.ja td{opacity:.55}
+.sm{font-size:12px}
+.pod .pulo{font-size:11px;color:var(--muted);margin-top:2px}
+.check.naoac{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.check.naoac input{margin-top:3px;flex:none}
+.pr-sub{font-size:8.5pt;color:#555;font-weight:400}
+.pr-nota{font-size:9pt;margin:0 0 8px}
+.pr-cat td:nth-child(3){white-space:normal;width:100%}
+.pr-cat .pr-t{white-space:nowrap}
