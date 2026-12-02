@@ -66,7 +66,9 @@ function podios(){
   if(D.corredores.some(c=>c.loc!=null))['M','F'].forEach(s=>cats.push([`${D.cidade||'Da cidade'} ${sx(s)}`,c=>c.loc===1&&c.sx===s]));
   const html=cats.map(([n,r])=>{const l=fin(r).slice(0,5);if(!l.length)return '';
     return `<details class="cat"><summary>${esc(n)} <span class="muted">· ${fin(r).length} concluíram</span></summary><ol>${l.map(c=>`<li><b>${esc(c.nome)}</b><span class="t">${fmt(c.ms)}</span></li>`).join('')}</ol></details>`;}).join('');
-  $('#qPodios').innerHTML=html||'<div class="empty">Os pódios aparecem quando os corredores começarem a chegar.</div>';
+  const eq=(D.equipes||[]);
+  const htmlEq=eq.length?`<details class="cat" open><summary>Equipes <span class="muted">· por atletas inscritos</span></summary><ol>${eq.map(e=>`<li><b>${esc(e.nome)}</b><span class="t">${e.n} ${e.n>1?'atletas':'atleta'}</span></li>`).join('')}</ol></details>`:'';
+  $('#qPodios').innerHTML=(html+htmlEq)||'<div class="empty">Os pódios aparecem quando os corredores começarem a chegar.</div>';
 }
 $('#qBusca').addEventListener('input',buscar);
 $('#qAchados').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;sel=+b.dataset.n;ficha(D.corredores.find(c=>c.n===sel));});

@@ -14,6 +14,7 @@ Criado a partir do app do 3º Desafio Funcional do Thalison, que continua em `de
   - **Da cidade × De fora** (e cada uma por sexo), conforme a cidade da prova configurada.
 - **Resultado:** pódio do 1º ao 5º por categoria, tabela completa, **contagem de corredores por categoria (masc./fem.)**, cópia dos pódios para o WhatsApp.
 - **Premiação (padrão de corrida profissional):** o 1º ao 5º do Geral Masculino e do Geral Feminino não entram nas faixas de idade; a faixa começa no próximo colocado (o 6º vira o 1º). O pódio da cidade é à parte e vale para todos da cidade.
+- **Classificação por equipe:** ranking pela quantidade de atletas inscritos (empate: mais atletas que concluíram). Aparece no Resultado, no texto do WhatsApp, na folha de pódios, em "Imprimir equipes" e na consulta pública.
 - **Impressão para o mural:** "Imprimir pódios", "Imprimir todos" (Geral Masculino e Geral Feminino, todos os atletas) e "Imprimir todos da cidade". A folha sai com o QR Code: o corredor escaneia e vê a classificação no celular, ao vivo.
 - **Consulta pública** (`consulta.html`): o corredor procura o nome ou o número e vê o tempo e as posições (geral, no sexo, na categoria, da cidade/de fora). Mostra só nome, número, categoria e tempo: **telefone, nascimento e CEP não aparecem**.
 - **Login e equipe:** só entra e-mail liberado pelo administrador. Vários aparelhos ao mesmo tempo, sincronizados ao vivo (Firebase).

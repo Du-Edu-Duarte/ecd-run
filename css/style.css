@@ -287,3 +287,8 @@ tr.ja td:last-child{text-decoration:none}
 .licbar.vencida{background:#3a1414;border:1px solid #e0605a;color:#ffd9d6}
 .lic-v{color:#e0605a;font-weight:700}.lic-a{color:var(--yellow);font-weight:700}
 body.leitura #btnLargada,body.leitura #formCheg,body.leitura #formCad,body.leitura #btnUndo,body.leitura #btnEnd,body.leitura #btnNew,body.leitura #tblCad button,body.leitura #grid [data-dnf],body.leitura #naoAc{opacity:.45;cursor:not-allowed}
+
+/* classificação por equipe */
+#cardEquipes{margin:14px 0}
+.eq-top.eq1 td{background:rgba(226,177,85,.14)}
+.eq-top .pos{font-weight:800}

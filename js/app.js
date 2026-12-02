@@ -291,6 +291,14 @@ function renderFiltros(){
   const grupos={};cats().forEach(c=>(grupos[c[3]]=grupos[c[3]]||[]).push(c));
   $('#filters').innerHTML=Object.entries(grupos).map(([g,cs])=>`<div class="fgrp"><span class="fg">${g}</span>${cs.map(c=>`<button type="button" data-f="${c[0]}" aria-pressed="${c[0]===filtro}">${esc(c[1])}</button>`).join('')}</div>`).join('');
 }
+/* Classificação por equipe: quantidade de atletas inscritos (empate: mais atletas que concluíram, depois nome). */
+function rankEquipes(){
+  const g={};
+  S.participantes.forEach(p=>{const nm=(p.equipe||'').trim();if(!nm)return;const k=norm(nm);
+    const e=g[k]=g[k]||{nomes:{},n:0,M:0,F:0,fin:0};e.nomes[nm]=(e.nomes[nm]||0)+1;e.n++;e[p.sexo==='F'?'F':'M']++;if(estado(p)==='fin')e.fin++;});
+  return Object.values(g).map(e=>({...e,nome:Object.entries(e.nomes).sort((a,b)=>b[1]-a[1])[0][0]}))
+    .sort((a,b)=>b.n-a.n||b.fin-a.fin||a.nome.localeCompare(b.nome));
+}
 function renderResumo(){
   const linhas=[['Geral',p=>true],...FAIXAS.map(f=>[faixaNome(f),p=>faixaDe(p)===f])];
   if(temCidade())linhas.push([`Da cidade`,local],['De fora',p=>!local(p)]);
@@ -301,7 +309,9 @@ function renderResumo(){
     const l=Object.entries(n).sort((a,b)=>(b[1].M+b[1].F)-(a[1].M+a[1].F)||a[0].localeCompare(b[0]));
     return l.length?`<thead><tr><th>${titulo}</th><th class="num">Masc.</th><th class="num">Fem.</th><th class="num">Total</th></tr></thead><tbody>${l.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="num">${v.M}</td><td class="num">${v.F}</td><td class="num">${v.M+v.F}</td></tr>`).join('')}</tbody>`:'';};
   $('#tblCidades').innerHTML=grupo('Cidade',p=>cidadeDe(p));
-  $('#tblEquipes').innerHTML=grupo('Equipe',p=>p.equipe);
+  const eqs=rankEquipes();$('#cardEquipes').hidden=!eqs.length;$('#btnPrintEq').hidden=!eqs.length;
+  $('#tblRankEq').innerHTML=eqs.length?`<thead><tr><th>Pos.</th><th>Equipe</th><th class="num">Inscritos</th><th class="num">Masc.</th><th class="num">Fem.</th>${S.prova.largada?'<th class="num">Concluíram</th>':''}</tr></thead><tbody>${
+    eqs.map((e,i)=>`<tr class="${i<3?'eq-top eq'+(i+1):''}"><td><span class="pos">${i+1}º</span></td><td><b>${esc(e.nome)}</b></td><td class="num"><b>${e.n}</b></td><td class="num">${e.M}</td><td class="num">${e.F}</td>${S.prova.largada?`<td class="num">${e.fin}</td>`:''}</tr>`).join('')}</tbody>`:'';
 }
 function renderRes(){
   const st=S.prova.status,res=S.prova.res,{fin,dnf,corr}=classificacao();
@@ -345,6 +355,8 @@ function textoPodios(){
   const pr=premios();
   const blocos=catsDoMural().map(c=>{const pod=podio(c,pr);
     return pod.length?`*${c[1].toUpperCase()}*\n`+pod.map(x=>`${MED[x.lugar-1]||x.lugar+'º'} ${x.p.nome}${x.p.equipe?' ('+x.p.equipe+')':''} — ${fmt(res[x.p.id].ms)}`).join('\n'):'';}).filter(Boolean);
+  const eqs=rankEquipes().slice(0,TOP);
+  if(eqs.length)blocos.push('*EQUIPES (ATLETAS INSCRITOS)*\n'+eqs.map((e,i)=>`${MED[i]||(i+1)+'º'} ${e.nome} — ${e.n} ${e.n>1?'atletas':'atleta'}`).join('\n'));
   return `🏃 ${S.config.titulo.toUpperCase()}\nPódios por categoria${terminou()?'':' (parcial)'}${S.config.naoAcumula!==false?'\nPremiação não acumulativa: cada atleta recebe um prêmio só.':''}\n\n`+(blocos.join('\n\n')||'Ninguém concluiu ainda.')+(S.config.publico!==false?`\n\nConsulte sua posição: ${linkConsulta()}`:'');
 }
 
@@ -360,7 +372,13 @@ function imprimir(tipo){
   if(tipo==='podios'){
     corpo=catsDoMural().map(ct=>{const pod=podio(ct,pr);if(!pod.length)return '';
       return `<section class="pr-cat"><h2>${esc(ct[0]==='m'?'Geral Masculino':ct[0]==='f'?'Geral Feminino':ct[0]==='local-M'?c.cidade.trim()+' · Masculino':ct[0]==='local-F'?c.cidade.trim()+' · Feminino':ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
+    const eqs=rankEquipes().slice(0,TOP);
+    if(eqs.length)corpo+=`<section class="pr-cat"><h2>Equipes · inscritos</h2><table><tbody>${eqs.map((e,i)=>`<tr><td class="pr-pos">${i+1}º</td><td><b>${esc(e.nome)}</b></td><td class="pr-t">${e.n} ${e.n>1?'atletas':'atleta'}</td></tr>`).join('')}</tbody></table></section>`;
     corpo=(na?'<p class="pr-nota">Faixas de idade: o 1º ao 5º do Geral Masculino e do Geral Feminino não entram; a faixa começa no próximo colocado.'+(temCidade()?` Pódio da cidade (${esc(c.cidade.trim())}) é à parte.`:'')+'</p>':'')+`<div class="pr-grid">${corpo}</div>`;
+  }else if(tipo==='equipes'){
+    const eqs=rankEquipes();
+    corpo=eqs.length?`<section class="pr-sec"><h2>Classificação por equipe <small>pela quantidade de atletas inscritos</small></h2><table class="pr-full"><thead><tr><th>Pos.</th><th>Equipe</th><th>Inscritos</th><th>Masc.</th><th>Fem.</th><th>Concluíram</th></tr></thead><tbody>${
+      eqs.map((e,i)=>`<tr><td class="pr-pos">${i+1}º</td><td><b>${esc(e.nome)}</b></td><td><b>${e.n}</b></td><td>${e.M}</td><td>${e.F}</td><td>${e.fin}</td></tr>`).join('')}</tbody></table></section>`:'<p>Nenhuma equipe cadastrada.</p>';
   }else if(tipo==='cidade'){
     const cid=c.cidade.trim();
     corpo=lista(`${cid} · Masculino`,fins(p=>local(p)&&p.sexo==='M'),'Pos.')+lista(`${cid} · Feminino`,fins(p=>local(p)&&p.sexo==='F'),'Pos.')||'<p>Ninguém da cidade concluiu ainda.</p>';
@@ -464,6 +482,7 @@ $('#btnCopyAll').onclick=()=>copiar(textoPodios());
 $('#btnPrintPod').onclick=()=>imprimir('podios');
 $('#btnPrintAll').onclick=()=>imprimir('completo');
 $('#btnPrintCid').onclick=()=>imprimir('cidade');
+$('#btnPrintEq').onclick=()=>imprimir('equipes');
 $('#btnLink').onclick=()=>copiar(linkConsulta(),'Link da consulta copiado');
 function copiar(txt,ok='Resultado copiado! Cole no WhatsApp'){
   const ta=$('#copyArea');
@@ -496,6 +515,7 @@ function publico(){
   const c=S.config;
   return {titulo:c.titulo,destaque:c.destaque,cor:c.cor,data:c.data,cidade:c.cidade,uf:c.uf,
     status:!S.prova.largada?'aberta':terminou()?'final':'parcial',naoAc:c.naoAcumula!==false,
+    equipes:rankEquipes().map(e=>({nome:e.nome,n:e.n,fin:e.fin})),
     corredores:S.participantes.map(p=>{const f=faixaDe(p),e=estado(p),r=S.prova.res[p.id];
       return {n:p.num,nome:p.nome,sx:p.sexo,fx:f?faixaNome(f):'',loc:temCidade()?(local(p)?1:0):null,cid:cidadeDe(p),eq:p.equipe||'',ms:e==='fin'?r.ms:null,dnf:e==='dnf'};})};
 }
