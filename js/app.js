@@ -45,7 +45,7 @@ function cats(){
 const catAtual=()=>cats().find(c=>c[0]===filtro)||cats()[0];
 /* Premiação sem repetir: cada corredor recebe um prêmio só. A ordem decide quem fica com quem:
    Masculino e Feminino primeiro, depois as faixas de idade, depois da cidade/de fora por sexo.
-   Quem já subiu num pódio é pulado nos seguintes, e o pódio puxa o próximo colocado (6º, 7º...). */
+   Quem já está no pódio Masculino ou Feminino não aparece de novo na categoria, e o pódio puxa o próximo colocado (6º, 7º...). */
 const SO_CLASSIF=['todos','local','fora'];
 const ehPremio=c=>!SO_CLASSIF.includes(c[0]);
 function premios(){
@@ -271,6 +271,14 @@ function classificacao(cat=catAtual()){
   const fin=base.filter(p=>estado(p)==='fin').sort((a,b)=>S.prova.res[a.id].ms-S.prova.res[b.id].ms);
   return {fin,dnf:base.filter(p=>estado(p)==='dnf'),corr:base.filter(p=>['run','wait'].includes(estado(p)))};
 }
+/* Posição na faixa de idade sem contar quem já foi premiado em outro pódio */
+function posCatValida(p,pr=premios()){
+  const f=faixaDe(p);if(!f)return '—';
+  if(S.config.naoAcumula===false)return (posCat(p)??'—')+'º';
+  const k=`fx${f[0]}-${p.sexo}`;if(pr[p.id]&&pr[p.id].k!==k)return '—';
+  const l=S.participantes.filter(x=>x.sexo===p.sexo&&faixaDe(x)===f&&estado(x)==='fin'&&!(pr[x.id]&&pr[x.id].k!==k)).sort((a,b)=>S.prova.res[a.id].ms-S.prova.res[b.id].ms);
+  return (l.indexOf(p)+1)+'º';
+}
 const posCat=p=>{const f=faixaDe(p);return f?posicoes(x=>x.sexo===p.sexo&&faixaDe(x)===f)[p.id]:null;};
 function renderFiltros(){
   const grupos={};cats().forEach(c=>(grupos[c[3]]=grupos[c[3]]||[]).push(c));
@@ -296,18 +304,21 @@ function renderRes(){
   renderFiltros();renderResumo();
   const cat=catAtual(),pr=premios(),pod=podio(cat,pr),pula=S.config.naoAcumula!==false&&ehPremio(cat);
   $('#naoAc').checked=S.config.naoAcumula!==false;
-  const nPul=pula?fin.filter(p=>pr[p.id]&&pr[p.id].k!==cat[0]&&fin.indexOf(p)<(pod.length?pod[pod.length-1].posCat:0)).length:0;
+  /* Na categoria, quem já foi premiado em outro pódio fica riscado e sem posição: a contagem recomeça no próximo (o 6º vira o 1º). */
+  const ja=p=>pula&&!!pr[p.id]&&pr[p.id].k!==cat[0];
+  const valem=fin.filter(p=>!ja(p)),posV={};valem.forEach((p,i)=>posV[p.id]=i+1);
+  const nPul=fin.length-valem.length;
   $('#podNota').hidden=!nPul;
-  $('#podNota').innerHTML=nPul?`<span><b>${nPul} ${nPul>1?'corredores já premiados':'corredor já premiado'}</b> em outra categoria ${nPul>1?'foram pulados':'foi pulado'}. O pódio puxou o próximo colocado.</span>`:'';
-  const extra=x=>x.posCat!==x.lugar?`<div class="pulo">${x.posCat}º na categoria</div>`:'';
+  $('#podNota').innerHTML=nPul?`<span><b>${nPul} ${nPul>1?'corredores já premiados':'corredor já premiado'}</b> em outra categoria (ex.: 1º ao 5º do Masculino/Feminino) ${nPul>1?'ficam riscados':'fica riscado'}. A classificação desta categoria começa no próximo colocado.</span>`:'';
+  const extra=x=>'';
   $('#podium45').innerHTML=pod.slice(3).map(x=>`<div class="pod"><div class="place">${x.lugar}º</div><div class="nm">${esc(x.p.nome)}</div><div class="t">${fmt(res[x.p.id].ms)}</div>${extra(x)}</div>`).join('');
   $('#podium').innerHTML=pod.length?[1,0,2].map(i=>{const x=pod[i];return x?`<div class="pod p${i+1}"><div class="place">${i+1}º</div><div class="nm">${esc(x.p.nome)}</div><div class="t">${fmt(res[x.p.id].ms)}</div>${extra(x)}<div>${catTag(x.p)}${eqTag(x.p)}</div></div>`:'<div></div>';}).join(''):
     `<div class="empty" style="grid-column:1/-1">${!S.prova.largada?'A classificação aparece aqui quando os corredores começarem a chegar.':'Ninguém chegou ainda'+esc(nomeFiltro)+'.'}</div>`;
-  const lider=fin[0]?res[fin[0].id].ms:0;
+  const lider=valem[0]?res[valem[0].id].ms:0;
   const premioTxt=p=>{const w=pr[p.id];if(!w||S.config.naoAcumula===false)return '';
     return w.k===cat[0]?`<span class="tag pr">Pódio ${w.lugar}º</span>`:`<span class="tag ja" title="Não recebe de novo nesta categoria">Premiado: ${esc(w.nome)} ${w.lugar}º</span>`;};
-  const rows=[...fin.map((p,i)=>{const ja=pula&&pr[p.id]&&pr[p.id].k!==cat[0];
-      return `<tr class="${i===0?'top1':''}${ja?' ja':''}"><td><span class="pos">${i+1}º</span></td><td class="num">${p.num}</td><td><b>${esc(p.nome)}</b>${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num"><b>${fmt(res[p.id].ms)}</b></td><td class="num muted">${i?'+'+fmt(res[p.id].ms-lider):'—'}</td><td>${premioTxt(p)}</td></tr>`;}),
+  const rows=[...fin.map(p=>{const pj=ja(p),k=posV[p.id];
+      return `<tr class="${k===1?'top1':''}${pj?' ja':''}"><td>${pj?'<span class="pos">—</span>':`<span class="pos">${k}º</span>`}</td><td class="num">${p.num}</td><td><b>${esc(p.nome)}</b>${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num"><b>${fmt(res[p.id].ms)}</b></td><td class="num muted">${pj||k===1?'—':'+'+fmt(res[p.id].ms-lider)}</td><td>${premioTxt(p)}</td></tr>`;}),
     ...corr.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td>${esc(p.nome)}${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num muted">${estado(p)==='run'?'na pista':'aguardando'}</td><td></td><td></td></tr>`),
     ...dnf.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td class="muted">${esc(p.nome)}${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num muted">Não concluiu</td><td></td><td></td></tr>`)];
   $('#tblRes').innerHTML=`<thead><tr><th>Pos.</th><th class="num">Nº</th><th>Nome / equipe</th><th>Cidade</th><th>Categoria</th><th class="num">Tempo</th><th class="num">Dif. p/ 1º</th><th>Premiação</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="8" class="muted" style="padding:18px;text-align:center">Sem corredores nessa categoria.</td></tr>'}</tbody>`;
@@ -337,13 +348,13 @@ function imprimir(tipo){
   if(tipo==='podios'){
     const pr=premios();
     corpo=catsDoMural().map(ct=>{const pod=podio(ct,pr);if(!pod.length)return '';
-      return `<section class="pr-cat"><h2>${esc(ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}${x.posCat!==x.lugar?` · ${x.posCat}º na cat.`:''}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
+      return `<section class="pr-cat"><h2>${esc(ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
     corpo=(S.config.naoAcumula!==false?'<p class="pr-nota">Premiação não acumulativa: cada atleta recebe um prêmio só. Quem já está num pódio é pulado nos seguintes.</p>':'')+`<div class="pr-grid">${corpo}</div>`;
   }else{
     const fin=classificacao(cats()[0]).fin,pM=posicoes(p=>p.sexo==='M'),pF=posicoes(p=>p.sexo==='F'),pr=premios(),na=S.config.naoAcumula!==false;
     const temEq=fin.some(p=>p.equipe);
     corpo=`<table class="pr-full"><thead><tr><th>Geral</th><th>Nº</th><th>Nome</th>${temEq?'<th>Equipe</th>':''}<th>Cidade</th><th>Sexo</th><th>Pos. sexo</th><th>Categoria</th><th>Pos. cat.</th>${na?'<th>Prêmio</th>':''}<th>Tempo</th></tr></thead><tbody>${
-      fin.map((p,i)=>`<tr><td class="pr-pos">${i+1}º</td><td>${p.num}</td><td><b>${esc(p.nome)}</b></td>${temEq?`<td>${esc(p.equipe)}</td>`:''}<td>${esc(cidadeDe(p))}</td><td>${sexoTxt(p)}</td><td>${(p.sexo==='M'?pM:pF)[p.id]}º</td><td>${esc(catCurta(p))}</td><td>${posCat(p)??'—'}º</td>${na?`<td>${pr[p.id]?esc(pr[p.id].nome)+' '+pr[p.id].lugar+'º':''}</td>`:''}<td class="pr-t">${fmt(res[p.id].ms)}</td></tr>`).join('')}</tbody></table>`;
+      fin.map((p,i)=>`<tr><td class="pr-pos">${i+1}º</td><td>${p.num}</td><td><b>${esc(p.nome)}</b></td>${temEq?`<td>${esc(p.equipe)}</td>`:''}<td>${esc(cidadeDe(p))}</td><td>${sexoTxt(p)}</td><td>${(p.sexo==='M'?pM:pF)[p.id]}º</td><td>${esc(catCurta(p))}</td><td>${posCatValida(p,pr)}</td>${na?`<td>${pr[p.id]?esc(pr[p.id].nome)+' '+pr[p.id].lugar+'º':''}</td>`:''}<td class="pr-t">${fmt(res[p.id].ms)}</td></tr>`).join('')}</tbody></table>`;
   }
   $('#printArea').innerHTML=cab+corpo+`<footer class="pr-foot"><span>Procure seu nome na lista</span><span>${esc(c.titulo)} · ECD Run</span></footer>`;
   setTimeout(()=>window.print(),150);
