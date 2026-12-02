@@ -7,7 +7,7 @@ let S={participantes:[],prova:null,config:null};
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LOGO_PADRAO=document.querySelector('.logo').src;
 const CFG_PADRAO={titulo:'ECD Run',destaque:'Run',sub:'Cronometragem e classificação da corrida',logo:null,cor:'#E2B454',
-  data:hojeISO(),cidade:'',uf:'',idadeMin:16,publico:false,naoAcumula:true};
+  data:hojeISO(),cidade:'',uf:'',idadeMin:16,publico:true,naoAcumula:true};
 S.config={...CFG_PADRAO};
 const CORES=[['#E2B454','Dourado'],['#FFD21A','Amarelo'],['#FF8A1F','Laranja'],['#C6F432','Verde-limão'],['#FF4D4D','Vermelho'],['#3DA5FF','Azul'],['#FF5FB4','Rosa'],['#F2F2F2','Branco']];
 let tab='prova',filtro='todos',editId=null,confirmAction=null;
@@ -46,8 +46,9 @@ const catAtual=()=>cats().find(c=>c[0]===filtro)||cats()[0];
 /* Premiação sem repetir: cada corredor recebe um prêmio só. A ordem decide quem fica com quem:
    Masculino e Feminino primeiro, depois as faixas de idade, depois da cidade/de fora por sexo.
    Quem já está no pódio Masculino ou Feminino não aparece de novo na categoria, e o pódio puxa o próximo colocado (6º, 7º...). */
-const SO_CLASSIF=['todos','local','fora'];
-const ehPremio=c=>!SO_CLASSIF.includes(c[0]);
+/* Regra de corrida profissional: o 1º ao 5º do Geral Masculino e do Geral Feminino não entram nas faixas de idade
+   (a faixa começa no próximo colocado). Os pódios da cidade são à parte: valem para todos da cidade, mesmo quem subiu no geral. */
+const ehPremio=c=>c[0]==='m'||c[0]==='f'||c[0].startsWith('fx');
 function premios(){
   const dono={};
   if(S.config.naoAcumula===false)return dono;
@@ -63,7 +64,13 @@ function podio(c,pr=premios()){
   if(S.config.naoAcumula===false||!ehPremio(c))return fin.slice(0,TOP).map((p,i)=>({p,lugar:i+1,posCat:i+1}));
   return fin.map((p,i)=>({p,lugar:pr[p.id]?.k===c[0]?pr[p.id].lugar:0,posCat:i+1})).filter(x=>x.lugar);
 }
-const catsDoMural=()=>cats().filter(c=>S.config.naoAcumula===false||ehPremio(c));
+const catsDoMural=()=>cats().filter(c=>ehPremio(c)||c[0]==='local-M'||c[0]==='local-F');
+/* QR Code da consulta como imagem (sai igual na tela e no papel) */
+function qrImg(txt,tam=132){
+  if(!window.QRCode)return '';
+  try{const d=document.createElement('div');new QRCode(d,{text:txt,width:tam,height:tam,correctLevel:QRCode.CorrectLevel.M});
+    const cv=d.querySelector('canvas');const src=cv?cv.toDataURL('image/png'):d.querySelector('img')?.src;return src?`<img class="pr-qr" src="${src}" alt="QR Code da classificação">`:'';}catch(e){return '';}
+}
 
 const KEY_HIST='ecd-run-hist'; // "desfazer" vale só para as ações deste aparelho
 function save(){try{localStorage.setItem(KEY_HIST,JSON.stringify(S.prova.hist.slice(-50)));}catch(e){}if(window.Nuvem)window.Nuvem.salvar(S);}
@@ -304,6 +311,7 @@ function renderRes(){
   renderFiltros();renderResumo();
   const cat=catAtual(),pr=premios(),pod=podio(cat,pr),pula=S.config.naoAcumula!==false&&ehPremio(cat);
   $('#naoAc').checked=S.config.naoAcumula!==false;
+  $('#btnPrintCid').hidden=!temCidade();$('#btnPrintCid').textContent=`Imprimir todos de ${S.config.cidade.trim()}`;
   /* Na categoria, quem já foi premiado em outro pódio fica riscado e sem posição: a contagem recomeça no próximo (o 6º vira o 1º). */
   const ja=p=>pula&&!!pr[p.id]&&pr[p.id].k!==cat[0];
   const valem=fin.filter(p=>!ja(p)),posV={};valem.forEach((p,i)=>posV[p.id]=i+1);
@@ -324,7 +332,7 @@ function renderRes(){
   $('#tblRes').innerHTML=`<thead><tr><th>Pos.</th><th class="num">Nº</th><th>Nome / equipe</th><th>Cidade</th><th>Categoria</th><th class="num">Tempo</th><th class="num">Dif. p/ 1º</th><th>Premiação</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="8" class="muted" style="padding:18px;text-align:center">Sem corredores nessa categoria.</td></tr>'}</tbody>`;
   $('#linkConsulta').textContent=linkConsulta();$('#consultaBox').hidden=S.config.publico===false;
 }
-const linkConsulta=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'consulta.html';
+const linkConsulta=()=>window.LINK_CONSULTA||location.origin+location.pathname.replace(/[^/]*$/,'')+'consulta.html';
 const MED=['🥇','🥈','🥉'];
 function textoResultado(){
   const {fin,dnf}=classificacao(),res=S.prova.res;
@@ -345,18 +353,23 @@ function imprimir(tipo){
   const res=S.prova.res,c=S.config;
   const cab=`<header class="pr-head"><img src="${c.logo||LOGO_PADRAO}" alt=""><div><h1>${esc(c.titulo)}</h1><p>${fmtData(c.data)}${c.cidade?' · '+esc(c.cidade)+(c.uf?'/'+esc(c.uf):''):''} · ${terminou()?'Resultado final':'Resultado parcial'}</p></div></header>`;
   let corpo='';
+  const pr=premios(),na=S.config.naoAcumula!==false,temEq=S.participantes.some(p=>p.equipe);
+  const lista=(titulo,ps,posTit)=>!ps.length?'':`<section class="pr-sec"><h2>${esc(titulo)} <small>${ps.length} ${ps.length>1?'atletas':'atleta'}</small></h2><table class="pr-full"><thead><tr><th>${posTit}</th><th>Nº</th><th>Nome</th>${temEq?'<th>Equipe</th>':''}<th>Cidade</th><th>Categoria</th><th>Pos. cat.</th>${na?'<th>Prêmio</th>':''}<th>Tempo</th></tr></thead><tbody>${
+    ps.map((p,i)=>`<tr><td class="pr-pos">${i+1}º</td><td>${p.num}</td><td><b>${esc(p.nome)}</b></td>${temEq?`<td>${esc(p.equipe)}</td>`:''}<td>${esc(cidadeDe(p))}</td><td>${esc(catCurta(p))}</td><td>${posCatValida(p,pr)}</td>${na?`<td>${pr[p.id]&&(pr[p.id].k==='m'||pr[p.id].k==='f')?'Geral '+pr[p.id].lugar+'º':''}</td>`:''}<td class="pr-t">${fmt(res[p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;
+  const fins=f=>S.participantes.filter(p=>f(p)&&estado(p)==='fin').sort((a,b)=>res[a.id].ms-res[b.id].ms);
   if(tipo==='podios'){
-    const pr=premios();
     corpo=catsDoMural().map(ct=>{const pod=podio(ct,pr);if(!pod.length)return '';
-      return `<section class="pr-cat"><h2>${esc(ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
-    corpo=(S.config.naoAcumula!==false?'<p class="pr-nota">Premiação não acumulativa: cada atleta recebe um prêmio só. Quem já está num pódio é pulado nos seguintes.</p>':'')+`<div class="pr-grid">${corpo}</div>`;
+      return `<section class="pr-cat"><h2>${esc(ct[0]==='m'?'Geral Masculino':ct[0]==='f'?'Geral Feminino':ct[0]==='local-M'?c.cidade.trim()+' · Masculino':ct[0]==='local-F'?c.cidade.trim()+' · Feminino':ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
+    corpo=(na?'<p class="pr-nota">Faixas de idade: o 1º ao 5º do Geral Masculino e do Geral Feminino não entram; a faixa começa no próximo colocado.'+(temCidade()?` Pódio da cidade (${esc(c.cidade.trim())}) é à parte.`:'')+'</p>':'')+`<div class="pr-grid">${corpo}</div>`;
+  }else if(tipo==='cidade'){
+    const cid=c.cidade.trim();
+    corpo=lista(`${cid} · Masculino`,fins(p=>local(p)&&p.sexo==='M'),'Pos.')+lista(`${cid} · Feminino`,fins(p=>local(p)&&p.sexo==='F'),'Pos.')||'<p>Ninguém da cidade concluiu ainda.</p>';
   }else{
-    const fin=classificacao(cats()[0]).fin,pM=posicoes(p=>p.sexo==='M'),pF=posicoes(p=>p.sexo==='F'),pr=premios(),na=S.config.naoAcumula!==false;
-    const temEq=fin.some(p=>p.equipe);
-    corpo=`<table class="pr-full"><thead><tr><th>Geral</th><th>Nº</th><th>Nome</th>${temEq?'<th>Equipe</th>':''}<th>Cidade</th><th>Sexo</th><th>Pos. sexo</th><th>Categoria</th><th>Pos. cat.</th>${na?'<th>Prêmio</th>':''}<th>Tempo</th></tr></thead><tbody>${
-      fin.map((p,i)=>`<tr><td class="pr-pos">${i+1}º</td><td>${p.num}</td><td><b>${esc(p.nome)}</b></td>${temEq?`<td>${esc(p.equipe)}</td>`:''}<td>${esc(cidadeDe(p))}</td><td>${sexoTxt(p)}</td><td>${(p.sexo==='M'?pM:pF)[p.id]}º</td><td>${esc(catCurta(p))}</td><td>${posCatValida(p,pr)}</td>${na?`<td>${pr[p.id]?esc(pr[p.id].nome)+' '+pr[p.id].lugar+'º':''}</td>`:''}<td class="pr-t">${fmt(res[p.id].ms)}</td></tr>`).join('')}</tbody></table>`;
+    corpo=lista('Geral Masculino',fins(p=>p.sexo==='M'),'Pos.')+lista('Geral Feminino',fins(p=>p.sexo==='F'),'Pos.')||'<p>Ninguém concluiu ainda.</p>';
   }
-  $('#printArea').innerHTML=cab+corpo+`<footer class="pr-foot"><span>Procure seu nome na lista</span><span>${esc(c.titulo)} · ECD Run</span></footer>`;
+  const qr=c.publico!==false?qrImg(linkConsulta()):'';
+  $('#printArea').innerHTML=cab+corpo+(qr?`<footer class="pr-foot pr-foot-qr">${qr}<div><b>Escaneie e veja a classificação no celular</b><br>Procure seu nome ou número de peito. Atualiza na hora.<br><span class="pr-link">${esc(linkConsulta())}</span></div><span>${esc(c.titulo)} · ECD Run</span></footer>`
+    :`<footer class="pr-foot"><span>Procure seu nome na lista</span><span>${esc(c.titulo)} · ECD Run</span></footer>`);
   setTimeout(()=>window.print(),150);
 }
 
@@ -450,6 +463,7 @@ $('#btnCopy').onclick=()=>copiar(textoResultado());
 $('#btnCopyAll').onclick=()=>copiar(textoPodios());
 $('#btnPrintPod').onclick=()=>imprimir('podios');
 $('#btnPrintAll').onclick=()=>imprimir('completo');
+$('#btnPrintCid').onclick=()=>imprimir('cidade');
 $('#btnLink').onclick=()=>copiar(linkConsulta(),'Link da consulta copiado');
 function copiar(txt,ok='Resultado copiado! Cole no WhatsApp'){
   const ta=$('#copyArea');
@@ -481,7 +495,7 @@ limparForm();renderCad();renderProva();
 function publico(){
   const c=S.config;
   return {titulo:c.titulo,destaque:c.destaque,cor:c.cor,data:c.data,cidade:c.cidade,uf:c.uf,
-    status:!S.prova.largada?'aberta':terminou()?'final':'parcial',
+    status:!S.prova.largada?'aberta':terminou()?'final':'parcial',naoAc:c.naoAcumula!==false,
     corredores:S.participantes.map(p=>{const f=faixaDe(p),e=estado(p),r=S.prova.res[p.id];
       return {n:p.num,nome:p.nome,sx:p.sexo,fx:f?faixaNome(f):'',loc:temCidade()?(local(p)?1:0):null,cid:cidadeDe(p),eq:p.equipe||'',ms:e==='fin'?r.ms:null,dnf:e==='dnf'};})};
 }

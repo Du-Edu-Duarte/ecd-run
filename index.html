@@ -149,7 +149,7 @@
       <div><div class="eyebrow" id="resStatus"></div><h2>Classificação</h2></div>
     </div>
     <div class="filters" id="filters" role="group" aria-label="Escolher categoria"></div>
-    <label class="check naoac"><input type="checkbox" id="naoAc"> <span><b>Premiação sem repetir.</b> Quem ficou do 1º ao 5º no Masculino ou Feminino aparece riscado nas categorias, e a contagem recomeça: o 6º vira o 1º da categoria.</span></label>
+    <label class="check naoac"><input type="checkbox" id="naoAc"> <span><b>Premiação sem repetir.</b> Quem ficou do 1º ao 5º no Geral Masculino ou Feminino aparece riscado nas faixas de idade, e a contagem recomeça: o 6º vira o 1º. O pódio da cidade é à parte.</span></label>
     <div class="demo" id="podNota" hidden></div>
     <div class="podium" id="podium"></div>
     <div class="podium45" id="podium45"></div>
@@ -169,8 +169,8 @@
       </div>
       <div class="card">
         <h2>Folha para o mural</h2>
-        <p class="hint" style="margin:-6px 0 12px">Imprima e cole no mural. Na classificação completa cada corredor acha o próprio nome com a posição geral, no sexo e na categoria.</p>
-        <div class="actions" style="margin-bottom:14px"><button type="button" class="btn y" id="btnPrintPod">Imprimir pódios</button><button type="button" class="btn" id="btnPrintAll">Imprimir classificação completa</button></div>
+        <p class="hint" style="margin:-6px 0 12px">Imprima e cole no mural. A folha sai com um QR Code: o corredor escaneia e vê a classificação no celular, na hora.</p>
+        <div class="actions" style="margin-bottom:14px"><button type="button" class="btn y" id="btnPrintPod">Imprimir pódios</button><button type="button" class="btn" id="btnPrintAll">Imprimir todos: Geral Masc. e Fem.</button><button type="button" class="btn" id="btnPrintCid" hidden>Imprimir todos da cidade</button></div>
         <div id="consultaBox"><span class="lb" style="font-size:13px;font-weight:700">Consulta pelo celular (opcional)</span>
         <p class="hint" style="margin:4px 0 8px">Cada corredor busca o próprio nome ou número e vê o tempo e as posições nas categorias dele.</p>
         <div class="linkbox"><span id="linkConsulta"></span><button type="button" class="btn sm" id="btnLink">Copiar link</button></div></div>
@@ -250,5 +250,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="js/app.js"></script>
 <script type="module" src="js/nuvem.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </body>
 </html>
