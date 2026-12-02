@@ -43,3 +43,9 @@ ecd-run/
 
 ## Publicar (GitHub Pages)
 Repositório `ecd-run` > Settings > Pages > Branch `main` / root. Link: `https://du-edu-duarte.github.io/ecd-run/`. Consulta: `.../ecd-run/consulta.html`.
+
+## Validade do acesso (licença do cliente)
+- Em **Config > Validade do acesso** (só aparece para o dono, `DONO` em `js/firebase-config.js`): botões **+20 dias, +1 mês, +3 meses, +1 ano** ou uma data final. A renovação soma a partir do vencimento atual (se já venceu, a partir de hoje).
+- O cliente vê um aviso **7 dias antes** de vencer. Depois do vencimento, o sistema fica **só para consulta**: vê, imprime e copia os resultados, mas não cadastra, não cronometra e não muda configurações. A consulta pública pelo QR Code continua funcionando.
+- A trava vale também na nuvem: as regras do Firestore (`firestore.rules`) recusam gravação de quem não é o dono quando `licenca/atual.ateTs` já passou. Sem documento de licença, o acesso é livre.
+- Futuro: o pagamento online (Pix/cartão) poderá renovar sozinho, gravando a nova data em `licenca/atual`.

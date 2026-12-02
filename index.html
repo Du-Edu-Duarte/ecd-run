@@ -76,6 +76,7 @@
       <span class="pill sync" id="sync" title="Situação da sincronização">Conectando</span></div>
   </header>
   <div class="stripe" aria-hidden="true"></div>
+  <div class="licbar" id="licBar" role="status" hidden></div>
 
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="prova" aria-selected="true">Prova</button>
@@ -227,6 +228,15 @@
         <p class="muted" style="margin:0 0 14px"><span id="ctEmail"></span> · <span id="ctPapel"></span></p>
         <div class="actions"><button type="button" class="btn" id="ctSair">Sair deste aparelho</button></div>
         <p class="hint" style="margin:12px 0 0">Para usar em outro celular ou computador, abra o mesmo link e entre com um e-mail liberado. Tudo aparece igual, ao vivo.</p>
+      </div>
+      <div class="card" id="cardLic" hidden>
+        <h2>Validade do acesso <span class="muted" style="font-size:.6em">só ECD</span></h2>
+        <p class="hint" style="margin:0 0 10px">Só o administrador ECD vê este quadro. O cliente recebe aviso 7 dias antes; depois de vencer, o sistema fica só para consulta.</p>
+        <p id="licInfo" style="margin:0 0 12px"></p>
+        <span class="lb">Renovar por</span>
+        <div class="actions" id="licPlanos" style="margin:6px 0 12px"><button type="button" class="btn" data-per="20d">+ 20 dias</button><button type="button" class="btn" data-per="1m">+ 1 mês</button><button type="button" class="btn" data-per="3m">+ 3 meses</button><button type="button" class="btn y" data-per="1a">+ 1 ano</button></div>
+        <div class="field"><label for="licAte">Ou escolha a data final</label><input type="date" id="licAte"></div>
+        <div class="actions"><button type="button" class="btn" id="licSalvar">Salvar data</button><button type="button" class="btn ghost" id="licLivre">Tirar vencimento</button></div>
       </div>
       <div class="card" id="cardEquipe" hidden>
         <h2>Equipe com acesso</h2>

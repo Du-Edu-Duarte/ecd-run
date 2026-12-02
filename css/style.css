@@ -280,3 +280,10 @@ tr.ja td:last-child{text-decoration:none}
 .pr-sec h2{font-size:17px;margin:0 0 4px;color:#000}
 .pr-sec h2 small{font-size:11px;font-weight:400;color:#555}
 .pv-page .pr-foot-qr{align-items:center}
+
+/* validade do acesso */
+.licbar{margin:12px 0 0;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45}
+.licbar.aviso{background:#3a2e10;border:1px solid var(--yellow);color:#f6e7c1}
+.licbar.vencida{background:#3a1414;border:1px solid #e0605a;color:#ffd9d6}
+.lic-v{color:#e0605a;font-weight:700}.lic-a{color:var(--yellow);font-weight:700}
+body.leitura #btnLargada,body.leitura #formCheg,body.leitura #formCad,body.leitura #btnUndo,body.leitura #btnEnd,body.leitura #btnNew,body.leitura #tblCad button,body.leitura #grid [data-dnf],body.leitura #naoAc{opacity:.45;cursor:not-allowed}

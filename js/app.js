@@ -502,8 +502,49 @@ function publico(){
 
 /* ---------- ponte com a nuvem (js/nuvem.js) ---------- */
 function redesenhar(){renderCad();if(tab==='prova')renderProva();if(tab==='resultado')renderRes();if(tab==='config')renderCfg();}
+
+/* ---------- validade do acesso (licença do cliente) ----------
+   Só o dono do sistema (ECD) define até quando o cliente usa. 7 dias antes aparece o aviso.
+   Depois de vencer, o sistema fica só para consulta: vê, imprime e copia, mas não cadastra nem cronometra. */
+let LIC={ate:null,plano:''},souDono=false;
+const PERIODOS={'20d':['20 dias',20,'d'],'1m':['1 mês',1,'m'],'3m':['3 meses',3,'m'],'1a':['1 ano',12,'m']};
+function somarPeriodo(iso,q,u){const d=new Date(iso+'T12:00:00');if(u==='d')d.setDate(d.getDate()+q);else d.setMonth(d.getMonth()+q);return d.toISOString().slice(0,10);}
+function diasAte(iso){return Math.round((new Date(iso+'T12:00:00')-new Date(hojeISO()+'T12:00:00'))/864e5);}
+function licEstado(){if(!LIC.ate)return 'livre';const d=diasAte(LIC.ate);return d<0?'vencida':d<=7?'aviso':'ok';}
+const somenteLeitura=()=>!souDono&&licEstado()==='vencida';
+function pintarLicenca(){
+  const e=licEstado(),bar=$('#licBar'),dt=fmtData(LIC.ate),d=LIC.ate?diasAte(LIC.ate):null;
+  bar.hidden=!(e==='aviso'||e==='vencida');bar.className='licbar '+e;
+  if(e==='aviso')bar.innerHTML=`<b>Seu acesso ao ECD Run vence ${d===0?'hoje':d===1?'amanhã':'em '+d+' dias'} (${dt}).</b> Fale com a ECD Tecnologia para renovar e não ficar sem o sistema no dia da prova.`;
+  if(e==='vencida')bar.innerHTML=`<b>Acesso vencido em ${dt}.</b> O sistema está só para consulta: você vê, imprime e copia os resultados, mas não cadastra nem cronometra. Fale com a ECD Tecnologia para renovar.`;
+  document.body.classList.toggle('leitura',somenteLeitura());
+  $('#cardLic').hidden=!souDono;
+  if(souDono){
+    $('#licAte').value=LIC.ate||'';
+    $('#licInfo').innerHTML=LIC.ate?`Acesso até <b>${dt}</b> · ${e==='vencida'?'<span class="lic-v">vencido</span>':e==='aviso'?`<span class="lic-a">vence em ${d} ${d===1?'dia':'dias'}</span>`:`em dia, faltam ${d} dias`}${LIC.plano?' · último período: '+esc(LIC.plano):''}`:'Sem data de vencimento: acesso livre.';
+  }
+}
+function aplicarLicenca(l){LIC={ate:l?.ate||null,plano:l?.plano||''};pintarLicenca();}
+function definirDono(v){souDono=!!v;pintarLicenca();}
+function salvarLicenca(l){aplicarLicenca(l);if(window.Nuvem?.salvarLicenca)window.Nuvem.salvarLicenca(LIC);
+  toast(l.ate?`Acesso liberado até ${fmtData(l.ate)}`:'Vencimento retirado: acesso livre');}
+$('#licPlanos').addEventListener('click',e=>{const b=e.target.closest('[data-per]');if(!b)return;const [nome,q,u]=PERIODOS[b.dataset.per];
+  const base=LIC.ate&&diasAte(LIC.ate)>=0?LIC.ate:hojeISO();   // renovação soma a partir do vencimento; se já venceu, a partir de hoje
+  salvarLicenca({ate:somarPeriodo(base,q,u),plano:nome});});
+$('#licSalvar').onclick=()=>{const v=$('#licAte').value;if(!v)return toast('Escolha a data final');salvarLicenca({ate:v,plano:'data escolhida'});};
+$('#licLivre').onclick=()=>salvarLicenca({ate:null,plano:''});
+/* Com o acesso vencido, bloqueia tudo que muda dados (a nuvem também recusa pelas regras do Firestore). */
+const BLOQ='#btnLargada,#btnUndo,#btnEnd,#btnNew,#formCheg,#formCad,#tblCad button,#grid [data-fim],#grid [data-dnf],#naoAc,#tab-config input,#tab-config button,#tab-config select,#tab-config textarea';
+['click','submit','change','keydown'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(!somenteLeitura()||!e.target.closest)return;
+  if(e.target.closest('#cardLic,#cardEquipe,#ctSair,#cfgLinkCopy'))return;
+  if(!e.target.closest(BLOQ))return;
+  if(ev==='keydown'&&e.key!=='Enter')return;
+  e.preventDefault();e.stopImmediatePropagation();toast('Acesso vencido: só consulta. Fale com a ECD Tecnologia para renovar.');
+},true));
+
 window.App={
-  estado:()=>S,novoId,toast,save,redesenhar,CFG_PADRAO,publico,
+  estado:()=>S,novoId,toast,save,redesenhar,CFG_PADRAO,publico,aplicarLicenca,definirDono,licenca:()=>LIC,
   aplicarParts(lista){
     S.participantes=lista.map(d=>({id:d.id,num:d.num,nome:d.nome,sexo:d.sexo||'',nasc:d.nasc||'',mora:d.mora||'',cidade:d.cidade||'',equipe:d.equipe||'',tel:d.tel||''}));
     const res={};lista.forEach(d=>{if(d.res)res[d.id]={...d.res};});S.prova.res=res;

@@ -6,6 +6,12 @@ service cloud.firestore {
     function dono() { return logado() && email() == 'eduardoduartecostaduarte@gmail.com'; }
     function temAcesso() { return exists(/databases/$(database)/documents/acessos/$(email())); }
     function liberado() { return dono() || (logado() && temAcesso()); }
+    // Validade do acesso: sem documento ou sem data = livre. Vencida = só leitura para o cliente.
+    function licencaOk() {
+      let l = /databases/$(database)/documents/licenca/atual;
+      return !exists(l) || get(l).data.ateTs == null || get(l).data.ateTs > request.time;
+    }
+    function podeGravar() { return dono() || (liberado() && licencaOk()); }
     function admin() {
       return dono() || (logado() && temAcesso()
         && get(/databases/$(database)/documents/acessos/$(email())).data.papel == 'admin');
@@ -26,12 +32,19 @@ service cloud.firestore {
     // Resultado público da corrida (só nome, número, categoria e tempo): qualquer um lê pela consulta.
     match /eventos/{evento}/publico/{doc} {
       allow read: if true;
-      allow write: if liberado();
+      allow write: if podeGravar();
+    }
+
+    // Validade do acesso do cliente: a equipe lê, só o dono (ECD) altera.
+    match /licenca/{doc} {
+      allow read: if liberado();
+      allow write: if dono();
     }
 
     // Dados da corrida: corredores, tempos, largada, configurações. Só a equipe liberada.
     match /eventos/{evento}/{document=**} {
-      allow read, write: if liberado();
+      allow read: if liberado();
+      allow write: if podeGravar();
     }
   }
 }

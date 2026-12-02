@@ -45,7 +45,7 @@ async function main(){
     console.error(e);
     erroFatal('Não consegui conectar. Verifique a internet e abra o app de novo.');return;
   }
-  window.Nuvem={salvar};
+  window.Nuvem={salvar,salvarLicenca};
   ligarTelas();
   A.onAuthStateChanged(auth,rotear);
   window.addEventListener('online',pintarSync);window.addEventListener('offline',pintarSync);
@@ -54,12 +54,14 @@ async function main(){
 /* ---------- modo local (sem Firebase): tudo fica neste aparelho ---------- */
 function modoLocal(){
   let L=null;try{L=JSON.parse(localStorage.getItem(LOCAL_KEY));}catch(e){}
-  window.Nuvem={salvar(S){try{localStorage.setItem(LOCAL_KEY,JSON.stringify({participantes:S.participantes,prova:{status:S.prova.status,largada:S.prova.largada,res:S.prova.res},config:S.config,publico:App.publico()}));}catch(e){}}};
+  window.Nuvem={salvar(S){try{localStorage.setItem(LOCAL_KEY,JSON.stringify({participantes:S.participantes,prova:{status:S.prova.status,largada:S.prova.largada,res:S.prova.res},config:S.config,licenca:App.licenca(),publico:App.publico()}));}catch(e){}},salvarLicenca(){window.Nuvem.salvar(App.estado());}};
   if(L){
     App.aplicarCfg(L.config);
     App.aplicarParts((L.participantes||[]).map(p=>({...p,res:L.prova?.res?.[p.id]||null})));
     App.aplicarStatus(L.prova?.status,L.prova?.largada);
+    App.aplicarLicenca(L.licenca);
   }
+  App.definirDono(true);   // modo local é para testar: mostra o quadro de validade
   $('#ctNome').textContent='Modo local';$('#ctEmail').textContent='dados só neste aparelho';$('#ctPapel').textContent='sem login';
   $('#ctSair').hidden=true;
   const s=$('#sync');s.textContent='Modo local · sem nuvem';s.className='pill sync off';
@@ -109,7 +111,9 @@ function entrar(user,papel){
   $('#ctPapel').textContent=papel==='admin'?'Administrador':'Equipe';
   $('#cardEquipe').hidden=papel!=='admin';
   $('#auth').hidden=true;$('#appRoot').hidden=false;
+  App.definirDono(user.email.toLowerCase()===dono);
   iniciarSync();if(papel==='admin')ouvirEquipe(user);
+  unsubs.push(F.onSnapshot(F.doc(db,'licenca','atual'),s=>App.aplicarLicenca(s.exists()?s.data():null),e=>console.error(e)));
 }
 function sairDoApp(){
   unsubs.forEach(u=>{try{u();}catch(e){}});unsubs=[];
@@ -249,4 +253,11 @@ function ouvirEquipe(user){
     const b=e.target.closest('[data-tirar]');if(!b)return;
     F.deleteDoc(F.doc(db,'acessos',b.dataset.tirar)).then(()=>App.toast('Acesso removido')).catch(()=>App.toast('Não consegui remover'));
   };
+}
+
+/* ---------- validade do acesso (só o dono grava; as regras do Firestore conferem) ---------- */
+function salvarLicenca(l){
+  const ateTs=l.ate?F.Timestamp.fromDate(new Date(l.ate+'T23:59:59-03:00')):null;
+  F.setDoc(F.doc(db,'licenca','atual'),{ate:l.ate||null,ateTs,plano:l.plano||'',por:dono,em:F.serverTimestamp()})
+    .catch(e=>{console.error(e);App.toast('Não consegui salvar a validade. Verifique a internet.');});
 }
