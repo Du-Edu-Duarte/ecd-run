@@ -4,7 +4,7 @@
    - O resultado público (sem telefone, nascimento e CEP) vai para eventos/<EVENTO>/publico/resultado,
      que é o que a página consulta.html lê.
    - Sem o Firebase configurado, roda em MODO LOCAL (só neste aparelho), para testar e demonstrar. */
-import {firebaseConfig,EVENTO,DONO} from './firebase-config.js';
+import {firebaseConfig,EVENTO,DONO} from './firebase-config.js?v=8';
 
 const FB='https://www.gstatic.com/firebasejs/10.14.1/';
 const $=s=>document.querySelector(s);
