@@ -3,12 +3,12 @@
 // Estes valores não são senha: podem ficar no GitHub. A proteção fica nas regras (firestore.rules).
 // Enquanto apiKey começar com "COLE", o app roda em MODO LOCAL (só neste aparelho, sem login), para testar.
 export const firebaseConfig = {
-  apiKey: "COLE_AQUI_A_API_KEY",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyAVZXjBQrNGGYpGQB9rV0JINw0xYhRuXps",
+  authDomain: "ecd-run.firebaseapp.com",
+  projectId: "ecd-run",
+  storageBucket: "ecd-run.firebasestorage.app",
+  messagingSenderId: "936667337692",
+  appId: "1:936667337692:web:df1c0bebf5ab561473b519"
 };
 
 // Identificador da corrida no banco. Para cada cliente/corrida, use um nome diferente.
