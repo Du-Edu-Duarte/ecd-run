@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <!-- LOGIN / CADASTRO -->
@@ -136,9 +136,10 @@
         <div class="actions"><button type="submit" class="btn y" id="btnSalvar" style="flex:1">Cadastrar corredor</button><button type="button" class="btn ghost" id="btnCancelEdit" hidden>Cancelar edição</button></div>
       </form>
       <div>
-        <div class="demo" id="cidadeAviso" hidden><span>Para separar quem é <b>da cidade</b> e quem é <b>de fora</b>, informe a cidade da prova em <b>Config.</b></span></div>
+        <div class="demo" id="cidadeAviso" hidden><span>Para separar <b>moradores</b> de quem é <b>de fora</b>, informe a cidade da prova em <b>Config.</b></span></div>
         <div class="demo" id="dupBox" hidden></div>
         <div class="stats" id="cadStats"></div>
+        <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" id="btnPrintKit">Imprimir lista de inscritos (retirada do kit)</button></div>
         <div class="tbl-wrap"><table id="tblCad"></table></div>
       </div>
     </div>
@@ -262,8 +263,8 @@
 </div>
 <div id="printArea"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/app.js?v=8"></script>
-<script type="module" src="js/nuvem.js?v=8"></script>
+<script src="js/app.js?v=9"></script>
+<script type="module" src="js/nuvem.js?v=9"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </body>
 </html>

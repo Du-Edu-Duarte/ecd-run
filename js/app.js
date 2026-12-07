@@ -36,9 +36,9 @@ function cats(){
   FAIXAS.forEach(f=>['M','F'].forEach(sx=>c.push([`fx${f[0]}-${sx}`,`${faixaNome(f)} ${sx==='M'?'Masc.':'Fem.'}`,p=>p.sexo===sx&&faixaDe(p)===f,'Por idade'])));
   if(temCidade()){
     const cid=S.config.cidade.trim();
-    c.push(['local',`Da cidade (${cid})`,p=>local(p),'Cidade'],['fora','De fora',p=>!local(p),'Cidade'],
-      ['local-M','Da cidade Masc.',p=>local(p)&&p.sexo==='M','Cidade'],['local-F','Da cidade Fem.',p=>local(p)&&p.sexo==='F','Cidade'],
-      ['fora-M','De fora Masc.',p=>!local(p)&&p.sexo==='M','Cidade'],['fora-F','De fora Fem.',p=>!local(p)&&p.sexo==='F','Cidade']);
+    c.push(['local-M','Morador Masc.',p=>local(p)&&p.sexo==='M','Moradores de '+cid],['local-F','Morador Fem.',p=>local(p)&&p.sexo==='F','Moradores de '+cid],
+      ['local',`Todos os moradores`,p=>local(p),'Moradores de '+cid],
+      ['fora-M','De fora Masc.',p=>!local(p)&&p.sexo==='M','De fora'],['fora-F','De fora Fem.',p=>!local(p)&&p.sexo==='F','De fora'],['fora','Todos de fora',p=>!local(p),'De fora']);
   }
   return c;
 }
@@ -82,7 +82,7 @@ function fmt(ms,cs=true){
   return cs?base+'.'+String(c).padStart(2,'0'):base;
 }
 const fmtData=iso=>iso?iso.split('-').reverse().join('/'):'';
-const cidTag=p=>{const c=cidadeDe(p);if(!c&&!temCidade())return '';return `<span class="tag ${local(p)?'loc':'nao'}" title="${local(p)?'Da cidade':'De fora'}">${esc(c||'De fora')}</span>`;};
+const cidTag=p=>{const c=cidadeDe(p);if(!c&&!temCidade())return '';return `<span class="tag ${local(p)?'loc':'nao'}" title="${local(p)?'Morador':'De fora'}">${esc(c||'De fora')}</span>`;};
 const eqTag=p=>p.equipe?`<span class="tag eq">${esc(p.equipe)}</span>`:'';
 const catTag=p=>`<span class="tag">${esc(catCurta(p))}</span>${cidTag(p)}`;
 
@@ -208,7 +208,7 @@ function pintarMora(){
   $('#lbCid').innerHTML=tem?'Cidade onde mora':'Cidade onde mora <span class="muted">(opcional)</span>';
   const lista=[...(tem?[cp]:[]),...cidadesUsadas().filter(c=>norm(c)!==norm(cp))].slice(0,7);
   $('#cidChips').innerHTML=lista.map(c=>`<button type="button" class="chip${norm(c)===norm(cp)?' casa':''}" data-cid="${esc(c)}" aria-pressed="${norm(c)===norm(v)}">${esc(c)}</button>`).join('');
-  $('#cCidInfo').innerHTML=!tem||!v?'':norm(v)===norm(cp)?`Entra em <b>Da cidade (${esc(cp)})</b>`:`Entra em <b>De fora</b>`;
+  $('#cCidInfo').innerHTML=!tem||!v?'':norm(v)===norm(cp)?`Entra em <b>Moradores (${esc(cp)})</b>`:`Entra em <b>De fora</b>`;
 }
 function salvarCad(e){
   e.preventDefault();
@@ -253,7 +253,7 @@ function renderCad(){
   const m=ps.filter(p=>p.sexo==='M').length,lc=ps.filter(local).length;
   $('#nCad').textContent=`(${ps.length})`;
   $('#cadStats').innerHTML=`<div class="stat"><b>${ps.length}</b>Total</div><div class="stat"><b>${m}</b>Masc.</div><div class="stat"><b>${ps.length-m}</b>Fem.</div>`+
-    (temCidade()?`<div class="stat"><b>${lc}</b>Da cidade</div><div class="stat"><b>${ps.length-lc}</b>De fora</div>`:'');
+    (temCidade()?`<div class="stat"><b>${lc}</b>Moradores</div><div class="stat"><b>${ps.length-lc}</b>De fora</div>`:'');
   $('#cidadeAviso').hidden=temCidade();pintarMora();
   $('#cidades').innerHTML=cidadesUsadas().map(c=>`<option value="${esc(c)}"></option>`).join('');
   $('#equipes').innerHTML=[...new Set(ps.map(p=>p.equipe).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}"></option>`).join('');
@@ -289,7 +289,7 @@ function posCatValida(p,pr=premios()){
 const posCat=p=>{const f=faixaDe(p);return f?posicoes(x=>x.sexo===p.sexo&&faixaDe(x)===f)[p.id]:null;};
 function renderFiltros(){
   const grupos={};cats().forEach(c=>(grupos[c[3]]=grupos[c[3]]||[]).push(c));
-  $('#filters').innerHTML=Object.entries(grupos).map(([g,cs])=>`<div class="fgrp"><span class="fg">${g}</span>${cs.map(c=>`<button type="button" data-f="${c[0]}" aria-pressed="${c[0]===filtro}">${esc(c[1])}</button>`).join('')}</div>`).join('');
+  $('#filters').innerHTML=(temCidade()?'':'<div class="demo" style="margin-bottom:8px"><span>Para ver a classificação <b>Morador Masc.</b> e <b>Morador Fem.</b>, coloque a cidade da prova em <b>Config.</b></span></div>')+Object.entries(grupos).map(([g,cs])=>`<div class="fgrp"><span class="fg">${g}</span>${cs.map(c=>`<button type="button" data-f="${c[0]}" aria-pressed="${c[0]===filtro}">${esc(c[1])}</button>`).join('')}</div>`).join('');
 }
 /* Classificação por equipe: quantidade de atletas inscritos (empate: mais atletas que concluíram, depois nome). */
 function rankEquipes(){
@@ -301,7 +301,7 @@ function rankEquipes(){
 }
 function renderResumo(){
   const linhas=[['Geral',p=>true],...FAIXAS.map(f=>[faixaNome(f),p=>faixaDe(p)===f])];
-  if(temCidade())linhas.push([`Da cidade`,local],['De fora',p=>!local(p)]);
+  if(temCidade())linhas.push([`Moradores`,local],['De fora',p=>!local(p)]);
   const cel=(r,sx)=>{const b=S.participantes.filter(p=>r(p)&&(!sx||p.sexo===sx)),c=b.filter(p=>estado(p)==='fin').length;return `<td class="num">${b.length}${S.prova.largada?` <span class="muted">· ${c}</span>`:''}</td>`;};
   $('#tblResumo').innerHTML=`<thead><tr><th>Categoria</th><th class="num">Masc.</th><th class="num">Fem.</th><th class="num">Total</th></tr></thead><tbody>${linhas.map(([n,r])=>`<tr><td><b>${esc(n)}</b></td>${cel(r,'M')}${cel(r,'F')}${cel(r)}</tr>`).join('')}</tbody>`;
   $('#resumoHint').textContent=S.prova.largada?'Inscritos · concluíram':'Inscritos por categoria';
@@ -321,7 +321,7 @@ function renderRes(){
   renderFiltros();renderResumo();
   const cat=catAtual(),pr=premios(),pod=podio(cat,pr),pula=S.config.naoAcumula!==false&&ehPremio(cat);
   $('#naoAc').checked=S.config.naoAcumula!==false;
-  $('#btnPrintCid').hidden=!temCidade();$('#btnPrintCid').textContent=`Imprimir todos de ${S.config.cidade.trim()}`;
+  $('#btnPrintCid').hidden=!temCidade();$('#btnPrintCid').textContent=`Imprimir moradores (${S.config.cidade.trim()})`;
   /* Na categoria, quem já foi premiado em outro pódio fica riscado e sem posição: a contagem recomeça no próximo (o 6º vira o 1º). */
   const ja=p=>pula&&!!pr[p.id]&&pr[p.id].k!==cat[0];
   const valem=fin.filter(p=>!ja(p)),posV={};valem.forEach((p,i)=>posV[p.id]=i+1);
@@ -363,7 +363,16 @@ function textoPodios(){
 /* ---------- impressão para o mural ---------- */
 function imprimir(tipo){
   const res=S.prova.res,c=S.config;
-  const cab=`<header class="pr-head"><img src="${c.logo||LOGO_PADRAO}" alt=""><div><h1>${esc(c.titulo)}</h1><p>${fmtData(c.data)}${c.cidade?' · '+esc(c.cidade)+(c.uf?'/'+esc(c.uf):''):''} · ${terminou()?'Resultado final':'Resultado parcial'}</p></div></header>`;
+  const cab=`<header class="pr-head"><img src="${c.logo||LOGO_PADRAO}" alt=""><div><h1>${esc(c.titulo)}</h1><p>${fmtData(c.data)}${c.cidade?' · '+esc(c.cidade)+(c.uf?'/'+esc(c.uf):''):''} · ${tipo==='inscritos'?'Lista de inscritos · retirada de kit':terminou()?'Resultado final':'Resultado parcial'}</p></div></header>`;
+  if(tipo==='inscritos'){
+    /* Lista para a retirada do kit: em ordem alfabética, com número de peito e os dados para conferir. */
+    const ps=[...S.participantes].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    const temEqI=ps.some(p=>p.equipe),temTel=ps.some(p=>p.tel);
+    const corpoI=!ps.length?'<p>Nenhum corredor cadastrado.</p>':`<p class="pr-nota">${ps.length} inscritos · ${ps.filter(p=>p.sexo==='M').length} masc. · ${ps.filter(p=>p.sexo==='F').length} fem. · em ordem alfabética</p><table class="pr-full pr-kit"><thead><tr><th>Nº</th><th>Nome</th><th>Sexo</th><th>Nascimento</th><th>Categoria</th><th>Cidade</th>${temEqI?'<th>Equipe</th>':''}${temTel?'<th>Telefone</th>':''}<th>Kit</th></tr></thead><tbody>${
+      ps.map(p=>`<tr><td class="pr-pos">${p.num}</td><td><b>${esc(p.nome)}</b></td><td>${sexoTxt(p)}</td><td>${p.nasc?fmtData(p.nasc):'—'}${idade(p)!=null?' ('+idade(p)+')':''}</td><td>${esc(catCurta(p))}</td><td>${esc(cidadeDe(p))||'—'}</td>${temEqI?`<td>${esc(p.equipe)||''}</td>`:''}${temTel?`<td>${esc(p.tel)||''}</td>`:''}<td><span class="pr-box"></span></td></tr>`).join('')}</tbody></table>`;
+    $('#printArea').innerHTML=cab+corpoI+`<footer class="pr-foot"><span>Confira nome, nascimento e cidade antes de entregar o kit</span><span>${esc(c.titulo)} · ECD Run</span></footer>`;
+    setTimeout(()=>window.print(),150);return;
+  }
   let corpo='';
   const pr=premios(),na=S.config.naoAcumula!==false,temEq=S.participantes.some(p=>p.equipe);
   const lista=(titulo,ps,posTit)=>!ps.length?'':`<section class="pr-sec"><h2>${esc(titulo)} <small>${ps.length} ${ps.length>1?'atletas':'atleta'}</small></h2><table class="pr-full"><thead><tr><th>${posTit}</th><th>Nº</th><th>Nome</th>${temEq?'<th>Equipe</th>':''}<th>Cidade</th><th>Categoria</th><th>Pos. cat.</th>${na?'<th>Prêmio</th>':''}<th>Tempo</th></tr></thead><tbody>${
@@ -371,7 +380,7 @@ function imprimir(tipo){
   const fins=f=>S.participantes.filter(p=>f(p)&&estado(p)==='fin').sort((a,b)=>res[a.id].ms-res[b.id].ms);
   if(tipo==='podios'){
     corpo=catsDoMural().map(ct=>{const pod=podio(ct,pr);if(!pod.length)return '';
-      return `<section class="pr-cat"><h2>${esc(ct[0]==='m'?'Geral Masculino':ct[0]==='f'?'Geral Feminino':ct[0]==='local-M'?c.cidade.trim()+' · Masculino':ct[0]==='local-F'?c.cidade.trim()+' · Feminino':ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
+      return `<section class="pr-cat"><h2>${esc(ct[0]==='m'?'Geral Masculino':ct[0]==='f'?'Geral Feminino':ct[0]==='local-M'?'Morador Masc. ('+c.cidade.trim()+')':ct[0]==='local-F'?'Morador Fem. ('+c.cidade.trim()+')':ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
     const eqs=rankEquipes().slice(0,TOP);
     if(eqs.length)corpo+=`<section class="pr-cat"><h2>Equipes · inscritos</h2><table><tbody>${eqs.map((e,i)=>`<tr><td class="pr-pos">${i+1}º</td><td><b>${esc(e.nome)}</b></td><td class="pr-t">${e.n} ${e.n>1?'atletas':'atleta'}</td></tr>`).join('')}</tbody></table></section>`;
     corpo=(na?'<p class="pr-nota">Faixas de idade: o 1º ao 5º do Geral Masculino e do Geral Feminino não entram; a faixa começa no próximo colocado.'+(temCidade()?` Pódio da cidade (${esc(c.cidade.trim())}) é à parte.`:'')+'</p>':'')+`<div class="pr-grid">${corpo}</div>`;
@@ -381,7 +390,7 @@ function imprimir(tipo){
       eqs.map((e,i)=>`<tr><td class="pr-pos">${i+1}º</td><td><b>${esc(e.nome)}</b></td><td><b>${e.n}</b></td><td>${e.M}</td><td>${e.F}</td><td>${e.fin}</td></tr>`).join('')}</tbody></table></section>`:'<p>Nenhuma equipe cadastrada.</p>';
   }else if(tipo==='cidade'){
     const cid=c.cidade.trim();
-    corpo=lista(`${cid} · Masculino`,fins(p=>local(p)&&p.sexo==='M'),'Pos.')+lista(`${cid} · Feminino`,fins(p=>local(p)&&p.sexo==='F'),'Pos.')||'<p>Ninguém da cidade concluiu ainda.</p>';
+    corpo=lista(`Morador Masc. (${cid})`,fins(p=>local(p)&&p.sexo==='M'),'Pos.')+lista(`Morador Fem. (${cid})`,fins(p=>local(p)&&p.sexo==='F'),'Pos.')||'<p>Ninguém da cidade concluiu ainda.</p>';
   }else{
     corpo=lista('Geral Masculino',fins(p=>p.sexo==='M'),'Pos.')+lista('Geral Feminino',fins(p=>p.sexo==='F'),'Pos.')||'<p>Ninguém concluiu ainda.</p>';
   }
@@ -482,6 +491,7 @@ $('#btnCopyAll').onclick=()=>copiar(textoPodios());
 $('#btnPrintPod').onclick=()=>imprimir('podios');
 $('#btnPrintAll').onclick=()=>imprimir('completo');
 $('#btnPrintCid').onclick=()=>imprimir('cidade');
+$('#btnPrintKit').onclick=()=>imprimir('inscritos');
 $('#btnPrintEq').onclick=()=>imprimir('equipes');
 $('#btnLink').onclick=()=>copiar(linkConsulta(),'Link da consulta copiado');
 function copiar(txt,ok='Resultado copiado! Cole no WhatsApp'){

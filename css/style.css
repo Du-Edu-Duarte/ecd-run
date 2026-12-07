@@ -292,3 +292,7 @@ body.leitura #btnLargada,body.leitura #formCheg,body.leitura #formCad,body.leitu
 #cardEquipes{margin:14px 0}
 .eq-top.eq1 td{background:rgba(226,177,85,.14)}
 .eq-top .pos{font-weight:800}
+
+/* lista de inscritos para a retirada do kit */
+.pr-box{display:inline-block;width:14px;height:14px;border:1.5px solid #000;border-radius:2px}
+.pr-kit td,.pr-kit th{padding:5px 6px}
