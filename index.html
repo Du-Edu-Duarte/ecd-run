@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 <!-- LOGIN / CADASTRO -->
@@ -194,7 +194,7 @@
           <div class="field" style="flex:1"><label for="cfgCidade">Cidade da prova</label><input type="text" id="cfgCidade" maxlength="60" placeholder="Ex.: Araçariguama"></div>
           <div class="field" style="width:84px"><label for="cfgUf">UF</label><input type="text" id="cfgUf" maxlength="2" placeholder="SP"></div>
         </div>
-        <p class="hint" style="margin:-6px 0 14px">No cadastro, quem mora nesta cidade entra em "Da cidade"; quem mora em outra (São Roque, Pirapora...) entra em "De fora". A cidade aparece nas listas e na folha do mural.</p>
+        <p class="hint" style="margin:-6px 0 14px">Quem mora nesta cidade entra na classificação <b>Morador Masc./Fem.</b>; quem mora em outra (São Roque, Pirapora...) entra em "De fora". Sem a cidade preenchida, a classificação de moradores não aparece. A cidade aparece nas listas e na folha do mural.</p>
         <div class="field"><label for="cfgIdade">Idade mínima</label><input type="number" id="cfgIdade" min="1" max="99" inputmode="numeric"></div>
         <p class="hint" style="margin:-6px 0 0">Categorias por idade: 16 a 29, 30 a 39, 40 a 49, 50 a 59 e 60+, separadas em masculino e feminino.</p>
       </div>
@@ -263,8 +263,8 @@
 </div>
 <div id="printArea"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/app.js?v=9"></script>
-<script type="module" src="js/nuvem.js?v=9"></script>
+<script src="js/app.js?v=10"></script>
+<script type="module" src="js/nuvem.js?v=10"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </body>
 </html>

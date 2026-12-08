@@ -591,5 +591,8 @@ setInterval(()=>{if(tab==='resultado'&&contagem().run)renderRes();},2000);
 
 /* ---------- app instalável (PWA) ---------- */
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update();setInterval(()=>r.update(),30*60*1000);}).catch(()=>{}));
+  /* Quando sai versão nova, recarrega sozinho (o cliente não precisa fechar o app) */
+  let recarregou=false;const tinhaSW=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinhaSW&&!recarregou){recarregou=true;location.reload();}});
 }
