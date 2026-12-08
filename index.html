@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <!-- LOGIN / CADASTRO -->
@@ -139,7 +139,9 @@
         <div class="demo" id="cidadeAviso" hidden><span>Para separar <b>moradores</b> de quem é <b>de fora</b>, informe a cidade da prova em <b>Config.</b></span></div>
         <div class="demo" id="dupBox" hidden></div>
         <div class="stats" id="cadStats"></div>
-        <div class="actions" style="margin:0 0 10px"><button type="button" class="btn" id="btnPrintKit">Imprimir lista de inscritos (retirada do kit)</button></div>
+        <div class="kitbox"><span class="lb">Imprimir para a retirada do kit</span>
+          <div class="actions" style="margin:6px 0 0"><select id="kitModo" aria-label="Como separar a lista"><option value="todos">Todos, em ordem alfabética</option><option value="moradores">Moradores: Masc. e Fem. separados</option><option value="sexo">Todos: Masc. e Fem. separados</option></select><button type="button" class="btn y" id="btnPrintKit">Imprimir lista de inscritos</button></div>
+          <div class="actions" style="margin:8px 0 0"><button type="button" class="btn" id="btnFichas">Fichas preenchidas (1 por atleta)</button><button type="button" class="btn ghost" id="btnFichaBranco">Ficha em branco</button></div></div>
         <div class="tbl-wrap"><table id="tblCad"></table></div>
       </div>
     </div>
@@ -263,8 +265,8 @@
 </div>
 <div id="printArea"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/app.js?v=10"></script>
-<script type="module" src="js/nuvem.js?v=10"></script>
+<script src="js/app.js?v=11"></script>
+<script type="module" src="js/nuvem.js?v=11"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </body>
 </html>

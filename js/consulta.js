@@ -1,6 +1,6 @@
 /* Consulta pública do resultado: qualquer pessoa abre pelo link ou QR Code, sem login.
    Lê eventos/<EVENTO>/publico/resultado (só nome, número, categoria e tempo). */
-import {firebaseConfig,EVENTO} from './firebase-config.js?v=10';
+import {firebaseConfig,EVENTO} from './firebase-config.js?v=11';
 const FB='https://www.gstatic.com/firebasejs/10.14.1/';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

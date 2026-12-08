@@ -296,3 +296,20 @@ body.leitura #btnLargada,body.leitura #formCheg,body.leitura #formCad,body.leitu
 /* lista de inscritos para a retirada do kit */
 .pr-box{display:inline-block;width:14px;height:14px;border:1.5px solid #000;border-radius:2px}
 .pr-kit td,.pr-kit th{padding:5px 6px}
+
+.kitbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
+.kitbox select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;flex:1;min-width:0}
+/* ficha de inscrição impressa: 2 por folha A4 */
+.pr-ficha{border:1.5px solid #000;border-radius:6px;padding:12px 14px;margin:0 0 10px;break-inside:avoid;page-break-inside:avoid;height:132mm;display:flex;flex-direction:column;gap:7px;color:#000}
+.pr-ficha:nth-of-type(2n){page-break-after:always;break-after:page}
+.fi-top{display:flex;align-items:center;gap:10px;border-bottom:1.5px solid #000;padding-bottom:8px}
+.fi-top img{width:44px;height:44px;border-radius:50%}
+.fi-top h2{font-size:15pt;margin:0}.fi-top p{margin:0;font-size:9pt}
+.fi-num{margin-left:auto;border:1.5px solid #000;border-radius:6px;padding:4px 12px;text-align:center;min-width:90px}
+.fi-num span{display:block;font-size:7.5pt;text-transform:uppercase}.fi-num b{font-size:20pt}
+.fi-l{display:flex;gap:10px}
+.fi-c{border-bottom:1px solid #000;padding:2px 0 3px;min-width:0}
+.fi-c span{display:block;font-size:7.5pt;text-transform:uppercase;color:#333}
+.fi-c b{display:block;font-size:11pt;min-height:16px;font-weight:600}
+.fi-termo{font-size:8.5pt;margin:4px 0 0}
+.fi-ass{margin-top:auto}.fi-ass .fi-c b{min-height:24px}

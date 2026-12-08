@@ -365,12 +365,36 @@ function imprimir(tipo){
   const res=S.prova.res,c=S.config;
   const cab=`<header class="pr-head"><img src="${c.logo||LOGO_PADRAO}" alt=""><div><h1>${esc(c.titulo)}</h1><p>${fmtData(c.data)}${c.cidade?' · '+esc(c.cidade)+(c.uf?'/'+esc(c.uf):''):''} · ${tipo==='inscritos'?'Lista de inscritos · retirada de kit':terminou()?'Resultado final':'Resultado parcial'}</p></div></header>`;
   if(tipo==='inscritos'){
-    /* Lista para a retirada do kit: em ordem alfabética, com número de peito e os dados para conferir. */
-    const ps=[...S.participantes].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-    const temEqI=ps.some(p=>p.equipe),temTel=ps.some(p=>p.tel);
-    const corpoI=!ps.length?'<p>Nenhum corredor cadastrado.</p>':`<p class="pr-nota">${ps.length} inscritos · ${ps.filter(p=>p.sexo==='M').length} masc. · ${ps.filter(p=>p.sexo==='F').length} fem. · em ordem alfabética</p><table class="pr-full pr-kit"><thead><tr><th>Nº</th><th>Nome</th><th>Sexo</th><th>Nascimento</th><th>Categoria</th><th>Cidade</th>${temEqI?'<th>Equipe</th>':''}${temTel?'<th>Telefone</th>':''}<th>Kit</th></tr></thead><tbody>${
-      ps.map(p=>`<tr><td class="pr-pos">${p.num}</td><td><b>${esc(p.nome)}</b></td><td>${sexoTxt(p)}</td><td>${p.nasc?fmtData(p.nasc):'—'}${idade(p)!=null?' ('+idade(p)+')':''}</td><td>${esc(catCurta(p))}</td><td>${esc(cidadeDe(p))||'—'}</td>${temEqI?`<td>${esc(p.equipe)||''}</td>`:''}${temTel?`<td>${esc(p.tel)||''}</td>`:''}<td><span class="pr-box"></span></td></tr>`).join('')}</tbody></table>`;
-    $('#printArea').innerHTML=cab+corpoI+`<footer class="pr-foot"><span>Confira nome, nascimento e cidade antes de entregar o kit</span><span>${esc(c.titulo)} · ECD Run</span></footer>`;
+    /* Lista para a retirada do kit, com número de peito e os dados para conferir. Modo: todos A–Z, moradores por sexo, ou todos por sexo. */
+    const modo=$('#kitModo')?.value||'todos',az=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR');
+    const todos=[...S.participantes].sort(az),temEqI=todos.some(p=>p.equipe),temTel=todos.some(p=>p.tel),cid=c.cidade.trim();
+    const tabela=(titulo,ps)=>!ps.length?'':`<section class="pr-sec"><h2>${esc(titulo)} <small>${ps.length} ${ps.length>1?'inscritos':'inscrito'}</small></h2><table class="pr-full pr-kit"><thead><tr><th>Nº</th><th>Nome</th><th>Sexo</th><th>Nascimento</th><th>Categoria</th><th>Cidade</th>${temEqI?'<th>Equipe</th>':''}${temTel?'<th>Telefone</th>':''}<th>Kit</th></tr></thead><tbody>${
+      ps.map(p=>`<tr><td class="pr-pos">${p.num}</td><td><b>${esc(p.nome)}</b></td><td>${sexoTxt(p)}</td><td>${p.nasc?fmtData(p.nasc):'—'}${idade(p)!=null?' ('+idade(p)+')':''}</td><td>${esc(catCurta(p))}</td><td>${esc(cidadeDe(p))||'—'}</td>${temEqI?`<td>${esc(p.equipe)||''}</td>`:''}${temTel?`<td>${esc(p.tel)||''}</td>`:''}<td><span class="pr-box"></span></td></tr>`).join('')}</tbody></table></section>`;
+    let corpoI;
+    if(modo==='moradores'){
+      corpoI=!temCidade()?'<p>Preencha a cidade da prova em Config. para separar os moradores.</p>':
+        tabela(`Moradores de ${cid} · Masculino`,todos.filter(p=>local(p)&&p.sexo==='M'))+tabela(`Moradores de ${cid} · Feminino`,todos.filter(p=>local(p)&&p.sexo==='F'))||'<p>Nenhum morador cadastrado.</p>';
+    }else if(modo==='sexo'){
+      corpoI=tabela('Masculino',todos.filter(p=>p.sexo==='M'))+tabela('Feminino',todos.filter(p=>p.sexo==='F'))||'<p>Nenhum corredor cadastrado.</p>';
+    }else{
+      corpoI=tabela('Todos os inscritos · ordem alfabética',todos)||'<p>Nenhum corredor cadastrado.</p>';
+    }
+    $('#printArea').innerHTML=cab+`<p class="pr-nota">${todos.length} inscritos · ${todos.filter(p=>p.sexo==='M').length} masc. · ${todos.filter(p=>p.sexo==='F').length} fem.${temCidade()?` · ${todos.filter(local).length} moradores de ${esc(cid)}`:''}</p>`+corpoI+`<footer class="pr-foot"><span>Confira nome, nascimento e cidade antes de entregar o kit</span><span>${esc(c.titulo)} · ECD Run</span></footer>`;
+    setTimeout(()=>window.print(),150);return;
+  }
+  if(tipo==='fichas'||tipo==='fichaBranco'){
+    /* Ficha de inscrição em papel: em branco (para quem se inscreve na hora) ou já preenchida com os dados de cada inscrito, com assinatura de retirada do kit. */
+    const linha=(rot,val,larg)=>`<div class="fi-c" style="flex:${larg||1}"><span>${rot}</span><b>${val?esc(val):'&nbsp;'}</b></div>`;
+    const ficha=p=>`<section class="pr-ficha"><div class="fi-top"><img src="${c.logo||LOGO_PADRAO}" alt=""><div><h2>${esc(c.titulo)}</h2><p>Ficha de inscrição${c.data?' · '+fmtData(c.data):''}${c.cidade?' · '+esc(c.cidade):''}</p></div><div class="fi-num"><span>Nº de peito</span><b>${p&&p.num?p.num:'&nbsp;'}</b></div></div>
+      <div class="fi-l">${linha('Nome completo',p&&p.nome,3)}</div>
+      <div class="fi-l">${linha('Sexo',p?(p.sexo==='M'?'Masculino':p.sexo==='F'?'Feminino':''):'(\u00a0\u00a0\u00a0) Masc.\u00a0\u00a0\u00a0(\u00a0\u00a0\u00a0) Fem.')}${linha('Data de nascimento',p&&p.nasc?fmtData(p.nasc):'')}${linha('Categoria',p?catCurta(p):'')}</div>
+      <div class="fi-l">${linha('Cidade onde mora',p&&cidadeDe(p),2)}${linha('Equipe / assessoria',p&&p.equipe,2)}</div>
+      <div class="fi-l">${linha('Telefone / WhatsApp',p&&p.tel,2)}${linha('Tamanho da camiseta','',1)}</div>
+      <p class="fi-termo">Declaro estar em condições de saúde para participar da prova e autorizo o uso da minha imagem na divulgação do evento.</p>
+      <div class="fi-l fi-ass">${linha('Assinatura do atleta','',3)}${linha('Data','',1)}</div>
+      <div class="fi-l fi-ass">${linha('Kit retirado por (nome)','',3)}${linha('Assinatura','',2)}</div></section>`;
+    const fichas=tipo==='fichaBranco'?[ficha(null),ficha(null)]:[...S.participantes].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(ficha);
+    $('#printArea').innerHTML=fichas.length?fichas.join(''):'<p>Nenhum corredor cadastrado.</p>';
     setTimeout(()=>window.print(),150);return;
   }
   let corpo='';
@@ -492,6 +516,8 @@ $('#btnPrintPod').onclick=()=>imprimir('podios');
 $('#btnPrintAll').onclick=()=>imprimir('completo');
 $('#btnPrintCid').onclick=()=>imprimir('cidade');
 $('#btnPrintKit').onclick=()=>imprimir('inscritos');
+$('#btnFichas').onclick=()=>imprimir('fichas');
+$('#btnFichaBranco').onclick=()=>imprimir('fichaBranco');
 $('#btnPrintEq').onclick=()=>imprimir('equipes');
 $('#btnLink').onclick=()=>copiar(linkConsulta(),'Link da consulta copiado');
 function copiar(txt,ok='Resultado copiado! Cole no WhatsApp'){
