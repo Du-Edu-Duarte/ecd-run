@@ -93,11 +93,11 @@ try{S.prova.hist=JSON.parse(localStorage.getItem(KEY_HIST))||[];}catch(e){}
 const getP=id=>S.participantes.find(x=>x.id===id);
 function estado(p){
   const r=S.prova.res[p.id];
-  if(r&&r.dnf)return 'dnf';if(r&&r.ms!=null)return 'fin';
+  if(r&&r.nc)return 'nc';if(r&&r.dnf)return 'dnf';if(r&&r.ms!=null)return 'fin';
   if(!S.prova.largada)return 'wait';
-  return S.prova.status==='encerrada'?'dnf':'run';
+  return S.prova.status==='encerrada'?'nc':'run';
 }
-function contagem(){const n={wait:0,run:0,fin:0,dnf:0};S.participantes.forEach(p=>n[estado(p)]++);return n;}
+function contagem(){const n={wait:0,run:0,fin:0,dnf:0,nc:0};S.participantes.forEach(p=>n[estado(p)]++);return n;}
 function terminou(){const n=contagem();return S.prova.status==='encerrada'||(!!S.prova.largada&&S.participantes.length>0&&n.run===0);}
 function darLargada(){
   if(S.prova.largada||S.prova.status==='encerrada')return;
@@ -119,6 +119,7 @@ function chegadaPorNumero(){
   const e=estado(p);
   if(e==='fin'){toast(`Nº ${p.num} ${p.nome} já chegou (${fmt(S.prova.res[p.id].ms)})`);return;}
   if(e==='dnf'){toast(`Nº ${p.num} ${p.nome} está como não concluiu`);return;}
+  if(e==='nc'){toast(`Nº ${p.num} ${p.nome} está como não compareceu`);return;}
   chegada(p.id);
 }
 function desistiu(id){
@@ -131,23 +132,37 @@ function desfazer(){
   let h,p;
   while((h=S.prova.hist.pop())){
     if(h.tipo==='largada'){if(S.prova.largada)break;continue;}
+    if(h.tipo==='encerrar'){if(S.prova.status==='encerrada')break;continue;}
     p=getP(h.id);const r=p&&S.prova.res[h.id];
     if(r&&((h.tipo==='fim'&&r.ms!=null)||(h.tipo==='dnf'&&r.dnf)))break;
   }
   if(!h){save();renderProva();toast('Nada para desfazer neste aparelho');return;}
-  if(h.tipo==='largada'){
+  if(h.tipo==='encerrar'){
+    (h.ids||[]).forEach(id=>{if(S.prova.res[id]&&S.prova.res[id].nc)delete S.prova.res[id];});
+    S.prova.status='largada';toast(`Encerramento desfeito. ${(h.ids||[]).length} corredores voltaram para a pista.`);
+  }else if(h.tipo==='largada'){
     if(Object.keys(S.prova.res).length){S.prova.hist.push(h);toast('Já há chegadas registradas. Use "Nova prova" para zerar.');return;}
     S.prova.largada=null;S.prova.status='aberta';toast('Largada desfeita');
   }else{delete S.prova.res[h.id];S.prova.status='largada';toast(`${h.tipo==='fim'?'Chegada':'Desistência'} de ${p.nome} desfeita. Ele volta para a pista.`);}
   save();renderProva();
 }
-function encerrar(){S.prova.status='encerrada';save();renderProva();toast('Prova encerrada');}
+/* Encerrar: quem ainda está "na pista" é quem não compareceu (ou não registrou chegada). Sai do resultado, dos pódios e da consulta. */
+function encerrar(){
+  const ids=S.participantes.filter(p=>estado(p)==='run').map(p=>p.id);
+  ids.forEach(id=>{S.prova.res[id]={ms:null,dnf:false,nc:true};});
+  S.prova.status='encerrada';S.prova.hist.push({tipo:'encerrar',ids});save();renderProva();
+  toast(ids.length?`Prova encerrada. ${ids.length} ${ids.length>1?'inscritos que não compareceram saíram':'inscrito que não compareceu saiu'} do resultado e dos pódios.`:'Prova encerrada');
+}
+function pedirEncerrar(){
+  const n=contagem().run;
+  pedirConfirmacao(n?`Ainda há ${n} ${n>1?'corredores':'corredor'} sem chegada registrada. Ao encerrar, ${n>1?'eles serão marcados':'ele será marcado'} como "Não compareceu", o tempo para e ${n>1?'saem':'sai'} do resultado e dos pódios. Encerrar a prova?`:'Encerrar a prova? Todos já têm chegada registrada.',encerrar);
+}
 function pedirConfirmacao(msg,fn){confirmAction=fn;$('#confirmMsg').textContent=msg;$('#confirmBox').hidden=false;}
 function fecharConfirmacao(){confirmAction=null;$('#confirmBox').hidden=true;}
 
 function renderProva(flashId){
   const st=S.prova.status,n=contagem(),larg=!!S.prova.largada;
-  $('#sumWait').textContent=S.participantes.length;$('#sumRun').textContent=n.run;$('#sumFin').textContent=n.fin+(n.dnf?` +${n.dnf}`:'');
+  $('#sumWait').textContent=S.participantes.length;$('#sumRun').textContent=n.run;$('#sumFin').textContent=n.fin+(n.dnf?` +${n.dnf}`:'');$('#sumWait').textContent=S.participantes.length-n.nc;
   const pill=$('#status');
   pill.textContent=st==='encerrada'?'Encerrada':larg?`${n.run} na pista`:'Pronta para largar';
   pill.className='pill '+(st==='encerrada'?'ok':larg?'run':'');
@@ -162,7 +177,7 @@ function renderProva(flashId){
   if(!S.participantes.length){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Nenhum corredor cadastrado. Vá em <b>Cadastro</b> para adicionar.</div>';return;}
   const q=$('#busca').value.trim().toLowerCase();
   const lista=S.participantes.filter(p=>!q||p.nome.toLowerCase().includes(q)||String(p.num)===q);
-  const ordemE={run:0,wait:1,fin:2,dnf:3},pos=posicoes(),res=S.prova.res;
+  const ordemE={run:0,wait:1,fin:2,dnf:3,nc:4},pos=posicoes(),res=S.prova.res;
   lista.sort((a,b)=>{const ea=estado(a),eb=estado(b);
     if(ea!==eb)return ordemE[ea]-ordemE[eb];
     if(ea==='fin')return res[a.id].ms-res[b.id].ms; return a.num-b.num;});
@@ -172,6 +187,7 @@ function renderProva(flashId){
     const e=estado(p);
     if(e==='run')return `<button type="button" class="pc run${fl(p.id)}" data-fim="${p.id}" aria-label="Registrar chegada de ${esc(p.nome)}"><span class="num">${p.num}</span><span class="nm">${esc(p.nome)}</span><span class="sub">${catTag(p)}</span><span class="sub" style="grid-column:2"><span class="go">Toque na chegada</span></span><span class="x" data-dnf="${p.id}" role="button" tabindex="0" title="Marcar desistência">Desistiu</span></button>`;
     if(e==='fin')return `<div class="pc fin${fl(p.id)}"><span class="num">${p.num}</span><span class="nm">${esc(p.nome)}</span><span class="sub"><span class="t">${fmt(res[p.id].ms)}</span><span>${pos[p.id]}º geral</span></span></div>`;
+    if(e==='nc')return `<div class="pc dnf" style="opacity:.5"><span class="num">${p.num}</span><span class="nm">${esc(p.nome)}</span><span class="sub">${catTag(p)}<span>Não compareceu</span></span></div>`;
     if(e==='dnf')return `<div class="pc dnf"><span class="num">${p.num}</span><span class="nm">${esc(p.nome)}</span><span class="sub">${catTag(p)}<span>Não concluiu</span></span></div>`;
     return `<div class="pc idle"><span class="num">${p.num}</span><span class="nm">${esc(p.nome)}</span><span class="sub">${catTag(p)}</span></div>`;
   }).join('');
@@ -276,7 +292,7 @@ function posicoes(regra=()=>true){
 function classificacao(cat=catAtual()){
   const base=S.participantes.filter(cat[2]);
   const fin=base.filter(p=>estado(p)==='fin').sort((a,b)=>S.prova.res[a.id].ms-S.prova.res[b.id].ms);
-  return {fin,dnf:base.filter(p=>estado(p)==='dnf'),corr:base.filter(p=>['run','wait'].includes(estado(p)))};
+  return {fin,dnf:base.filter(p=>estado(p)==='dnf'),corr:base.filter(p=>['run','wait'].includes(estado(p))),nc:base.filter(p=>estado(p)==='nc')};
 }
 /* Posição na faixa de idade sem contar quem já foi premiado em outro pódio */
 function posCatValida(p,pr=premios()){
@@ -314,7 +330,7 @@ function renderResumo(){
     eqs.map((e,i)=>`<tr class="${i<3?'eq-top eq'+(i+1):''}"><td><span class="pos">${i+1}º</span></td><td><b>${esc(e.nome)}</b></td><td class="num"><b>${e.n}</b></td><td class="num">${e.M}</td><td class="num">${e.F}</td>${S.prova.largada?`<td class="num">${e.fin}</td>`:''}</tr>`).join('')}</tbody>`:'';
 }
 function renderRes(){
-  const st=S.prova.status,res=S.prova.res,{fin,dnf,corr}=classificacao();
+  const st=S.prova.status,res=S.prova.res,{fin,dnf,corr,nc}=classificacao();
   if(!cats().some(c=>c[0]===filtro))filtro='todos';
   $('#resStatus').textContent=!S.prova.largada?'Prova ainda não começou':terminou()?'Resultado final':'Parcial · prova em andamento';
   const nomeFiltro=filtro==='todos'?'':' em '+catAtual()[1];
@@ -338,7 +354,8 @@ function renderRes(){
   const rows=[...fin.map(p=>{const pj=ja(p),k=posV[p.id];
       return `<tr class="${k===1?'top1':''}${pj?' ja':''}"><td>${pj?'<span class="pos">—</span>':`<span class="pos">${k}º</span>`}</td><td class="num">${p.num}</td><td><b>${esc(p.nome)}</b>${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num"><b>${fmt(res[p.id].ms)}</b></td><td class="num muted">${pj||k===1?'—':'+'+fmt(res[p.id].ms-lider)}</td><td>${premioTxt(p)}</td></tr>`;}),
     ...corr.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td>${esc(p.nome)}${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num muted">${estado(p)==='run'?'na pista':'aguardando'}</td><td></td><td></td></tr>`),
-    ...dnf.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td class="muted">${esc(p.nome)}${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num muted">Não concluiu</td><td></td><td></td></tr>`)];
+    ...dnf.map(p=>`<tr><td class="muted">—</td><td class="num">${p.num}</td><td class="muted">${esc(p.nome)}${p.equipe?`<div class="muted sm">${esc(p.equipe)}</div>`:''}</td><td>${cidTag(p)||'—'}</td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="num muted">Não concluiu</td><td></td><td></td></tr>`),
+    ...(nc.length?[`<tr><td colspan="8" class="muted" style="padding:14px 8px"><details><summary style="cursor:pointer"><b>${nc.length}</b> ${nc.length>1?'inscritos não compareceram e ficaram':'inscrito não compareceu e ficou'} fora do resultado e dos pódios</summary><div style="margin-top:8px">${nc.map(p=>`Nº ${p.num} ${esc(p.nome)}`).join(' · ')}</div></details></td></tr>`]:[])];
   $('#tblRes').innerHTML=`<thead><tr><th>Pos.</th><th class="num">Nº</th><th>Nome / equipe</th><th>Cidade</th><th>Categoria</th><th class="num">Tempo</th><th class="num">Dif. p/ 1º</th><th>Premiação</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="8" class="muted" style="padding:18px;text-align:center">Sem corredores nessa categoria.</td></tr>'}</tbody>`;
   $('#linkConsulta').textContent=linkConsulta();$('#consultaBox').hidden=S.config.publico===false;
 }
@@ -482,7 +499,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 $('#btnLargada').onclick=darLargada;
 $('#formCheg').addEventListener('submit',e=>{e.preventDefault();chegadaPorNumero();$('#chegNum').focus();});
 $('#btnUndo').onclick=desfazer;
-$('#btnEnd').onclick=()=>pedirConfirmacao('Encerrar a prova? Quem ainda está na pista fica como "não concluiu".',encerrar);
+$('#btnEnd').onclick=pedirEncerrar;
 $('#btnNew').onclick=()=>pedirConfirmacao('Começar uma nova prova? A largada e os tempos serão apagados. Os cadastros continuam.',()=>{S.prova=PROVA_NOVA();save();renderProva();renderCad();});
 $('#confirmYes').onclick=()=>{const f=confirmAction;fecharConfirmacao();if(f)f();};
 $('#confirmNo').onclick=fecharConfirmacao;
@@ -552,7 +569,7 @@ function publico(){
   return {titulo:c.titulo,destaque:c.destaque,cor:c.cor,data:c.data,cidade:c.cidade,uf:c.uf,
     status:!S.prova.largada?'aberta':terminou()?'final':'parcial',naoAc:c.naoAcumula!==false,
     equipes:rankEquipes().map(e=>({nome:e.nome,n:e.n,fin:e.fin})),
-    corredores:S.participantes.map(p=>{const f=faixaDe(p),e=estado(p),r=S.prova.res[p.id];
+    corredores:S.participantes.filter(p=>estado(p)!=='nc').map(p=>{const f=faixaDe(p),e=estado(p),r=S.prova.res[p.id];
       return {n:p.num,nome:p.nome,sx:p.sexo,fx:f?faixaNome(f):'',loc:temCidade()?(local(p)?1:0):null,cid:cidadeDe(p),eq:p.equipe||'',ms:e==='fin'?r.ms:null,dnf:e==='dnf'};})};
 }
 

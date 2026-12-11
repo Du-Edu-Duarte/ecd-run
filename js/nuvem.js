@@ -26,7 +26,7 @@ let cfgTimer=null,pubTimer=null;
 const partsCol=()=>F.collection(db,'eventos',EVENTO,'participantes');
 const estCol=()=>F.collection(db,'eventos',EVENTO,'estado');
 const docDe=(p,r)=>({num:p.num,nome:p.nome,sexo:p.sexo||'',nasc:p.nasc||'',mora:p.mora||'',cidade:p.cidade||'',equipe:p.equipe||'',tel:p.tel||'',
-  res:r?{ms:r.ms??null,dnf:!!r.dnf}:null});
+  res:r?{ms:r.ms??null,dnf:!!r.dnf,...(r.nc?{nc:true}:{})}:null});
 const provaJson=pr=>JSON.stringify({status:pr.status||'aberta',largada:pr.largada||null});
 const cfgJson=c=>JSON.stringify({...App.CFG_PADRAO,...(c||{})});
 
