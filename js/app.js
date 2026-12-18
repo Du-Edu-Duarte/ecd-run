@@ -11,7 +11,7 @@ const CFG_PADRAO={titulo:'ECD Run',destaque:'Run',sub:'Cronometragem e classific
 S.config={...CFG_PADRAO};
 const CORES=[['#E2B454','Dourado'],['#FFD21A','Amarelo'],['#FF8A1F','Laranja'],['#C6F432','Verde-limão'],['#FF4D4D','Vermelho'],['#3DA5FF','Azul'],['#FF5FB4','Rosa'],['#F2F2F2','Branco']];
 let tab='prova',filtro='todos',editId=null,confirmAction=null;
-const TOP=5;
+const TOP=3; // pódio: 1º ao 3º
 
 /* ---------- idade, faixa e cidade ---------- */
 const FAIXAS=[[16,29],[30,39],[40,49],[50,59],[60,null]];
@@ -45,8 +45,8 @@ function cats(){
 const catAtual=()=>cats().find(c=>c[0]===filtro)||cats()[0];
 /* Premiação sem repetir: cada corredor recebe um prêmio só. A ordem decide quem fica com quem:
    Masculino e Feminino primeiro, depois as faixas de idade, depois da cidade/de fora por sexo.
-   Quem já está no pódio Masculino ou Feminino não aparece de novo na categoria, e o pódio puxa o próximo colocado (6º, 7º...). */
-/* Regra de corrida profissional: o 1º ao 5º do Geral Masculino e do Geral Feminino não entram nas faixas de idade
+   Quem já está no pódio Masculino ou Feminino não aparece de novo na categoria, e o pódio puxa o próximo colocado (4º, 5º...). */
+/* Regra de corrida profissional: o 1º ao 3º do Geral Masculino e do Geral Feminino não entram nas faixas de idade
    (a faixa começa no próximo colocado). Os pódios da cidade são à parte: valem para todos da cidade, mesmo quem subiu no geral. */
 const ehPremio=c=>c[0]==='m'||c[0]==='f'||c[0].startsWith('fx');
 function premios(){
@@ -338,12 +338,12 @@ function renderRes(){
   const cat=catAtual(),pr=premios(),pod=podio(cat,pr),pula=S.config.naoAcumula!==false&&ehPremio(cat);
   $('#naoAc').checked=S.config.naoAcumula!==false;
   $('#btnPrintCid').hidden=!temCidade();$('#btnPrintCid').textContent=`Imprimir moradores (${S.config.cidade.trim()})`;
-  /* Na categoria, quem já foi premiado em outro pódio fica riscado e sem posição: a contagem recomeça no próximo (o 6º vira o 1º). */
+  /* Na categoria, quem já foi premiado em outro pódio fica riscado e sem posição: a contagem recomeça no próximo (o 4º vira o 1º). */
   const ja=p=>pula&&!!pr[p.id]&&pr[p.id].k!==cat[0];
   const valem=fin.filter(p=>!ja(p)),posV={};valem.forEach((p,i)=>posV[p.id]=i+1);
   const nPul=fin.length-valem.length;
   $('#podNota').hidden=!nPul;
-  $('#podNota').innerHTML=nPul?`<span><b>${nPul} ${nPul>1?'corredores já premiados':'corredor já premiado'}</b> em outra categoria (ex.: 1º ao 5º do Masculino/Feminino) ${nPul>1?'ficam riscados':'fica riscado'}. A classificação desta categoria começa no próximo colocado.</span>`:'';
+  $('#podNota').innerHTML=nPul?`<span><b>${nPul} ${nPul>1?'corredores já premiados':'corredor já premiado'}</b> em outra categoria (ex.: 1º ao 3º do Masculino/Feminino) ${nPul>1?'ficam riscados':'fica riscado'}. A classificação desta categoria começa no próximo colocado.</span>`:'';
   const extra=x=>'';
   $('#podium45').innerHTML=pod.slice(3).map(x=>`<div class="pod"><div class="place">${x.lugar}º</div><div class="nm">${esc(x.p.nome)}</div><div class="t">${fmt(res[x.p.id].ms)}</div>${extra(x)}</div>`).join('');
   $('#podium').innerHTML=pod.length?[1,0,2].map(i=>{const x=pod[i];return x?`<div class="pod p${i+1}"><div class="place">${i+1}º</div><div class="nm">${esc(x.p.nome)}</div><div class="t">${fmt(res[x.p.id].ms)}</div>${extra(x)}<div>${catTag(x.p)}${eqTag(x.p)}</div></div>`:'<div></div>';}).join(''):
@@ -424,7 +424,7 @@ function imprimir(tipo){
       return `<section class="pr-cat"><h2>${esc(ct[0]==='m'?'Geral Masculino':ct[0]==='f'?'Geral Feminino':ct[0]==='local-M'?'Morador Masc. ('+c.cidade.trim()+')':ct[0]==='local-F'?'Morador Fem. ('+c.cidade.trim()+')':ct[1])}</h2><table><tbody>${pod.map(x=>`<tr><td class="pr-pos">${x.lugar}º</td><td>${x.p.num}</td><td><b>${esc(x.p.nome)}</b><div class="pr-sub">${[cidadeDe(x.p),x.p.equipe].filter(Boolean).map(esc).join(' · ')}</div></td><td class="pr-t">${fmt(res[x.p.id].ms)}</td></tr>`).join('')}</tbody></table></section>`;}).join('')||'<p>Ninguém concluiu ainda.</p>';
     const eqs=rankEquipes().slice(0,TOP);
     if(eqs.length)corpo+=`<section class="pr-cat"><h2>Equipes · inscritos</h2><table><tbody>${eqs.map((e,i)=>`<tr><td class="pr-pos">${i+1}º</td><td><b>${esc(e.nome)}</b></td><td class="pr-t">${e.n} ${e.n>1?'atletas':'atleta'}</td></tr>`).join('')}</tbody></table></section>`;
-    corpo=(na?'<p class="pr-nota">Faixas de idade: o 1º ao 5º do Geral Masculino e do Geral Feminino não entram; a faixa começa no próximo colocado.'+(temCidade()?` Pódio da cidade (${esc(c.cidade.trim())}) é à parte.`:'')+'</p>':'')+`<div class="pr-grid">${corpo}</div>`;
+    corpo=(na?'<p class="pr-nota">Faixas de idade: o 1º ao 3º do Geral Masculino e do Geral Feminino não entram; a faixa começa no próximo colocado.'+(temCidade()?` Pódio da cidade (${esc(c.cidade.trim())}) é à parte.`:'')+'</p>':'')+`<div class="pr-grid">${corpo}</div>`;
   }else if(tipo==='equipes'){
     const eqs=rankEquipes();
     corpo=eqs.length?`<section class="pr-sec"><h2>Classificação por equipe <small>pela quantidade de atletas inscritos</small></h2><table class="pr-full"><thead><tr><th>Pos.</th><th>Equipe</th><th>Inscritos</th><th>Masc.</th><th>Fem.</th><th>Concluíram</th></tr></thead><tbody>${

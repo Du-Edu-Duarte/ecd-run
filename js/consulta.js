@@ -13,8 +13,8 @@ function fmt(ms){if(ms==null)return '—';const t=Math.floor(ms/1000),h=Math.flo
 const sx=x=>x==='M'?'Masc.':'Fem.';
 const fin=regra=>D.corredores.filter(c=>c.ms!=null&&regra(c)).sort((a,b)=>a.ms-b.ms);
 const pos=(c,regra)=>{const l=fin(regra);return {p:l.indexOf(c)+1,n:l.length};};
-/* 1º ao 5º do Geral Masc./Fem. não entram na faixa de idade (a faixa começa no próximo). Cidade é à parte. */
-const noGeral=c=>D.naoAc!==false&&c.ms!=null&&pos(c,x=>x.sx===c.sx).p<=5;
+/* 1º ao 3º do Geral Masc./Fem. não entram na faixa de idade (a faixa começa no próximo). Cidade é à parte. */
+const noGeral=c=>D.naoAc!==false&&c.ms!=null&&pos(c,x=>x.sx===c.sx).p<=3;
 const naFaixa=(c,f,s)=>c.fx===f&&c.sx===s&&!noGeral(c);
 
 function mostrar(dados){
@@ -64,7 +64,7 @@ function podios(){
   const cats=[['Geral Masculino',c=>c.sx==='M'],['Geral Feminino',c=>c.sx==='F']];
   FAIXAS.forEach(f=>['M','F'].forEach(s=>cats.push([`${f} ${sx(s)}`,c=>naFaixa(c,f,s)])));
   if(D.corredores.some(c=>c.loc!=null))['M','F'].forEach(s=>cats.push([`${D.cidade||'Da cidade'} ${sx(s)}`,c=>c.loc===1&&c.sx===s]));
-  const html=cats.map(([n,r])=>{const l=fin(r).slice(0,5);if(!l.length)return '';
+  const html=cats.map(([n,r])=>{const l=fin(r).slice(0,3);if(!l.length)return '';
     return `<details class="cat"><summary>${esc(n)} <span class="muted">· ${fin(r).length} concluíram</span></summary><ol>${l.map(c=>`<li><b>${esc(c.nome)}</b><span class="t">${fmt(c.ms)}</span></li>`).join('')}</ol></details>`;}).join('');
   const eq=(D.equipes||[]);
   const htmlEq=eq.length?`<details class="cat" open><summary>Equipes <span class="muted">· por atletas inscritos</span></summary><ol>${eq.map(e=>`<li><b>${esc(e.nome)}</b><span class="t">${e.n} ${e.n>1?'atletas':'atleta'}</span></li>`).join('')}</ol></details>`:'';
