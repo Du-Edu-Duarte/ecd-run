@@ -276,11 +276,16 @@ function renderCad(){
   const vistos={},rep=[];ps.forEach(p=>{if(vistos[p.num]&&!rep.includes(p.num))rep.push(p.num);vistos[p.num]=1;});
   $('#dupBox').hidden=!rep.length;
   $('#dupBox').innerHTML=rep.length?`<span>Número de peito repetido: <b>${rep.join(', ')}</b>. Dois aparelhos cadastraram ao mesmo tempo. Edite um deles.</span>`:'';
+  const sem=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const qc=sem($('#buscaCad')?$('#buscaCad').value.trim():'');
+  const todos=ps.length;
+  if(qc){const so=qc.replace(/\D/g,'');ps.splice(0,ps.length,...ps.filter(p=>String(p.num)===qc||sem(p.nome).includes(qc)||sem(p.equipe).includes(qc)||sem(p.cidade).includes(qc)||(so.length>=4&&String(p.tel||'').replace(/\D/g,'').includes(so))));}
+  if($('#buscaCadInfo'))$('#buscaCadInfo').textContent=qc?`${ps.length} de ${todos} encontrado${ps.length!==1?'s':''}`:'';
   $('#tblCad').innerHTML=`<thead><tr><th class="num">Nº</th><th>Nome</th><th>Categoria</th><th>Idade</th><th>Cidade</th><th>Equipe</th><th>Telefone</th><th></th></tr></thead><tbody>${
     ps.length?ps.map(p=>`<tr><td class="num"><span class="bign">${p.num}</span></td><td><b>${esc(p.nome)}</b></td><td><span class="tag">${esc(catCurta(p))}</span></td><td class="muted">${idade(p)??'—'} anos</td><td>${cidTag(p)||'—'}</td><td class="muted">${esc(p.equipe)||'—'}</td><td class="muted">${esc(p.tel)||'—'}</td>
     <td><div class="rowact">${removendo===p.id?`<span class="muted" style="align-self:center">Remover o nº ${p.num}?</span><button type="button" class="btn sm danger" data-delok="${p.id}" data-ajustar="1" title="Os números maiores descem 1 para não ficar buraco">Sim, ajustar nº</button><button type="button" class="btn sm ghost" data-delok="${p.id}" title="Os outros continuam com o mesmo número">Sim, manter nº</button><button type="button" class="btn sm ghost" data-delno="1">Não</button>`:
     `<button type="button" class="btn sm" data-edit="${p.id}">Editar</button><button type="button" class="btn sm ghost" data-del="${p.id}" ${S.prova.res[p.id]?'disabled title="Já tem tempo registrado"':''}>Remover</button>`}</div></td></tr>`).join(''):
-    '<tr><td colspan="8" style="padding:20px;text-align:center" class="muted">Nenhum corredor. Use o formulário para cadastrar.</td></tr>'}</tbody>`;
+    (qc?'<tr><td colspan="8" style="padding:20px;text-align:center" class="muted">Nenhum corredor encontrado com essa busca.</td></tr>':'<tr><td colspan="8" style="padding:20px;text-align:center" class="muted">Nenhum corredor. Use o formulário para cadastrar.</td></tr>')}</tbody>`;
   if(!editId)$('#cNum').placeholder='Automático: '+proxNum();
 }
 
@@ -504,6 +509,7 @@ $('#btnNew').onclick=()=>pedirConfirmacao('Começar uma nova prova? A largada e 
 $('#confirmYes').onclick=()=>{const f=confirmAction;fecharConfirmacao();if(f)f();};
 $('#confirmNo').onclick=fecharConfirmacao;
 $('#busca').oninput=()=>renderProva();
+$('#buscaCad').oninput=()=>renderCad();
 $('#grid').addEventListener('click',e=>{
   const d=e.target.closest('[data-dnf]');if(d){e.stopPropagation();desistiu(d.dataset.dnf);return;}
   const f=e.target.closest('[data-fim]');if(!f)return;
